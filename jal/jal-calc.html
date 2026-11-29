@@ -288,7 +288,7 @@
             <div id="jal-date-box">
               <p class="lbl">搭乗日（任意）— 日付を選ぶとシーズンを自動判定します</p>
               <input type="date" id="jal-date" aria-label="搭乗日" />
-              <p class="date-hint">ファーストクラスは搭乗日のシーズン（L／R／H）で必要マイルが決まります。日付を入力した場合は、手動のシーズン選択より日付判定が優先されます。対応範囲：2026年4月1日〜2028年3月31日（全方面共通・搭乗日ベース）。日付を消すと手動選択／全表示に戻ります。</p>
+              <p class="date-hint">ファーストクラスは搭乗日のシーズン（L／R／H）で必要マイルが決まります。日付を入力した場合は、手動のシーズン選択より日付判定が優先されます。対応範囲：2026年4月1日〜2028年3月31日（全方面共通・搭乗日ベース）。日付を消すか、シーズンを手動で選ぶと（日付は消えて）手動選択／全表示に戻ります。</p>
             </div>
 
             <div id="jal-season-box" class="hidden">
@@ -1291,7 +1291,10 @@ function render(){
   segWire("intl-type", "intlType");
   segWire("jal-class", "jalClass");
   segWire("jal-trip", "jalTrip");
-  segWire("jal-season", "jalSeason");
+  segWire("jal-season", "jalSeason", function(){
+    S.jalDate = "";
+    var jd = document.getElementById("jal-date"); if(jd) jd.value = "";
+  });
   segWire("jal-pax", "jalPax");
   var jalDateEl = document.getElementById("jal-date");
   if(jalDateEl){

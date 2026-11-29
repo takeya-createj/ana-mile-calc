@@ -334,7 +334,7 @@
               <input type="date" id="domDateRet" aria-label="国内線・復路の搭乗日">
             </div>
           </div>
-          <p class="date-note">日付を入れるとシーズンを自動判定し、手動のシーズン選択より優先します。空にすると手動選択に戻ります。判定できるのは2026年5月19日〜2028年3月31日の搭乗日です（それ以前は旧制度のため判定できません）。</p>
+          <p class="date-note">日付を入れるとシーズンを自動判定し、手動のシーズン選択より優先します。シーズンを手動で選ぶと日付は消え、手動選択に戻ります。判定できるのは2026年5月19日〜2028年3月31日の搭乗日です（それ以前は旧制度のため判定できません）。</p>
         </div>
 
         <div class="row">
@@ -422,7 +422,7 @@
               <input type="date" id="dateRet" aria-label="国際線・復路の搭乗日">
             </div>
           </div>
-          <p class="date-note">日付を入れるとシーズンを自動判定し、手動のシーズン選択より優先します。空にすると手動選択に戻ります。判定できるのは2026年1月1日〜2028年3月31日の搭乗日です。</p>
+          <p class="date-note">日付を入れるとシーズンを自動判定し、手動のシーズン選択より優先します。シーズンを手動で選ぶと日付は消え、手動選択に戻ります。判定できるのは2026年1月1日〜2028年3月31日の搭乗日です。</p>
         </div>
 
         <div class="row" id="ptypeRow" hidden>
@@ -1430,7 +1430,11 @@
 
       segWire("domModeSeg","domMode");
       segWire("domBandSeg","domBand");
-      segWire("domSeasonSeg","domSeason");
+      segWire("domSeasonSeg","domSeason", function(){
+        S.domDateOut = ""; S.domDateRet = "";
+        document.getElementById("domDateOut").value = "";
+        document.getElementById("domDateRet").value = "";
+      });
       segWire("domTripSeg","domTrip");
       segWire("domPaxSeg","domPax");
       segWire("modeSeg","mode", function(){ fillDestSelect(); });
@@ -1451,7 +1455,11 @@
       indivSel.addEventListener("change", function(){ S.indivAir = indivSel.value; fillDestSelect(); saveState(); render(); });
       segWire("regionSeg","region", function(){ fillDestSelect(); });
       segWire("clsSeg","cls");
-      segWire("seasonSeg","season");
+      segWire("seasonSeg","season", function(){
+        S.dateOut = ""; S.dateRet = "";
+        document.getElementById("dateOut").value = "";
+        document.getElementById("dateRet").value = "";
+      });
       segWire("ptypeSeg","ptype");
       segWire("tripSeg","trip");
       segWire("paxSeg","pax");
