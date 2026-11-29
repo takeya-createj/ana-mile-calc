@@ -1019,7 +1019,7 @@ function renderDom(){
     '<p class="result-meta">区分：'+zone+'ゾーン（'+tripLbl+'・'+clsName+'）<span class="tag">公式区分</span></p>'+
     '<div class="miles-grid two">'+
       '<div class="mile-box hl"><div class="kn">基本マイル（最安・1人）</div><div class="v">'+fmt(base)+'</div><div class="u">マイル</div></div>'+
-      '<div class="mile-box"><div class="kn">PLUS利用時の最大（1人）</div><div class="v">〜'+fmt(max)+'</div><div class="u">マイル</div></div>'+
+      '<div class="mile-box"><div class="kn">PLUS利用時の最大（1人）</div><div class="v">'+fmt(max)+'</div><div class="u">マイル〜</div></div>'+
     '</div>'+
     totalBarHtml(pax, base*pax, max*pax)+
     '<div class="note">国内線は<strong>変動制</strong>です。基本マイルで取れる席が埋まると、予測残席に応じて追加マイルが上乗せされる「特典航空券PLUS」になり、必要マイルは基本〜最大のあいだで日程・便ごとに変わります。'+
@@ -1086,7 +1086,7 @@ function renderJal(){
   var plusMax = S.jalClass==="y" ? d.plusY : (S.jalClass==="py" ? d.plusPY : null);
   var paxJ = paxNum(S.jalPax);
   var maxCell = plusMax ?
-    '<div class="mile-box"><div class="kn">PLUS利用時の最大（1人）</div><div class="v">〜'+fmt(plusMax*mult)+'</div><div class="u">マイル</div></div>' :
+    '<div class="mile-box"><div class="kn">PLUS利用時の最大（1人）</div><div class="v">'+fmt(plusMax*mult)+'</div><div class="u">マイル〜</div></div>' :
     '<div class="mile-box"><div class="kn">PLUS利用時</div><div class="v" style="font-size:16px;padding:6px 0 2px">基本＋追加で変動</div><div class="u">上限は路線・日付で異なります</div></div>';
   box.innerHTML =
     dateBannerHtml()+
