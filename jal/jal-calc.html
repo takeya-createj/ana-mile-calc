@@ -194,6 +194,19 @@
     </style>
   </head>
   <body>
+<div id="saveBar" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#24466b;color:#fff;padding:8px 12px;font-size:14px;line-height:1.4;">
+  <span id="saveStatus">入力すると自動でこの端末に保存されます</span>
+  <button id="saveBtn" type="button" style="margin-left:auto;background:#c9a227;color:#fff;border:1px solid #a8842a;border-radius:999px;padding:6px 16px;font-size:14px;font-weight:700;cursor:pointer;">保存する</button>
+</div>
+<script>
+(function(){
+  function mark(){ var el=document.getElementById("saveStatus"); if(el) el.textContent="保存しました（この端末に保存されています）"; }
+  window.__onSaved = mark;
+  var b=document.getElementById("saveBtn");
+  if(b) b.addEventListener("click", function(){ if(window.__manualSave){ window.__manualSave(); } mark(); });
+})();
+</script>
+
     <div class="wrap">
       <header>
         <span class="badge">JAL MILEAGE BANK</span>
@@ -872,7 +885,7 @@ function saveState(){
     st.distOrigin = document.getElementById("dist-origin").value;
     st.distDest = document.getElementById("dist-dest").value;
     st.distInput = document.getElementById("dist-input").value;
-    localStorage.setItem(LS_KEY, JSON.stringify(st));
+    localStorage.setItem(LS_KEY, JSON.stringify(st)); if(window.__onSaved) window.__onSaved();
   }catch(e){}
 }
 function loadSavedState(){
@@ -1443,6 +1456,7 @@ function render(){
   });
 
   render();
+  window.__manualSave = function(){ saveState(); };
   persistenceOn = true;
 })();
 </script>

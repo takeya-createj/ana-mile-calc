@@ -162,6 +162,19 @@
     </style>
   </head>
   <body>
+<div id="saveBar" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#24466b;color:#fff;padding:8px 12px;font-size:14px;line-height:1.4;">
+  <span id="saveStatus">入力すると自動でこの端末に保存されます</span>
+  <button id="saveBtn" type="button" style="margin-left:auto;background:#c9a227;color:#fff;border:1px solid #a8842a;border-radius:999px;padding:6px 16px;font-size:14px;font-weight:700;cursor:pointer;">保存する</button>
+</div>
+<script>
+(function(){
+  function mark(){ var el=document.getElementById("saveStatus"); if(el) el.textContent="保存しました（この端末に保存されています）"; }
+  window.__onSaved = mark;
+  var b=document.getElementById("saveBtn");
+  if(b) b.addEventListener("click", function(){ if(window.__manualSave){ window.__manualSave(); } mark(); });
+})();
+</script>
+
     <div class="wrap">
       <header class="hero">
         <h1><span class="plane">✈</span> 海外旅行 入国手続き・準備チェック</h1>
@@ -747,7 +760,8 @@
       /* 保存あり版：チェック状態・滞在日数をこの端末に保存し、次回開いたときに復元する */
       var savedState = {checks:{}, country:"", stayDays:{}};
       try{ var _ecRaw = localStorage.getItem("entryCheckState.v1"); if(_ecRaw){ var _ecP = JSON.parse(_ecRaw); if(_ecP && typeof _ecP === "object"){ if(_ecP.checks && typeof _ecP.checks === "object") savedState.checks = _ecP.checks; if(typeof _ecP.country === "string") savedState.country = _ecP.country; if(_ecP.stayDays && typeof _ecP.stayDays === "object") savedState.stayDays = _ecP.stayDays; } } }catch(e){}
-      function saveState(){ try{ localStorage.setItem("entryCheckState.v1", JSON.stringify(savedState)); }catch(e){} }
+      function saveState(){ try{ localStorage.setItem("entryCheckState.v1", JSON.stringify(savedState)); if(window.__onSaved) window.__onSaved(); }catch(e){} }
+      window.__manualSave = function(){ saveState(); };
       function checkKey(cb){ return cb.getAttribute("data-pack") || cb.getAttribute("data-key"); }
 
       /* 滞在日数によるビザ判定ルール（各国の visa 本文に基づく上限）

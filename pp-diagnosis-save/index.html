@@ -367,6 +367,19 @@
     </style>
   </head>
   <body>
+<div id="saveBar" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#24466b;color:#fff;padding:8px 12px;font-size:14px;line-height:1.4;">
+  <span id="saveStatus">入力すると自動でこの端末に保存されます</span>
+  <button id="saveBtn" type="button" style="margin-left:auto;background:#c9a227;color:#fff;border:1px solid #a8842a;border-radius:999px;padding:6px 16px;font-size:14px;font-weight:700;cursor:pointer;">保存する</button>
+</div>
+<script>
+(function(){
+  function mark(){ var el=document.getElementById("saveStatus"); if(el) el.textContent="保存しました（この端末に保存されています）"; }
+  window.__onSaved = mark;
+  var b=document.getElementById("saveBtn");
+  if(b) b.addEventListener("click", function(){ if(window.__manualSave){ window.__manualSave(); } mark(); });
+})();
+</script>
+
     <main class="wrap">
       <div class="hero">
         <span class="hero-badge">5つの質問に答えるだけ ・ 14枚から診断</span>
@@ -870,7 +883,8 @@
           d.shown = res ? res.classList.contains("show") : false;
           return d;
         }
-        function save() { try { localStorage.setItem(KEY, JSON.stringify(collect())); } catch (e) {} }
+        function save() { try { localStorage.setItem(KEY, JSON.stringify(collect())); if (window.__onSaved) window.__onSaved(); } catch (e) {} }
+        window.__manualSave = save;
         var shown = false;
         try {
           var raw = localStorage.getItem(KEY);

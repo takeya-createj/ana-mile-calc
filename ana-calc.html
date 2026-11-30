@@ -261,6 +261,19 @@
     </style>
   </head>
   <body>
+<div id="saveBar" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#24466b;color:#fff;padding:8px 12px;font-size:14px;line-height:1.4;">
+  <span id="saveStatus">入力すると自動でこの端末に保存されます</span>
+  <button id="saveBtn" type="button" style="margin-left:auto;background:#c9a227;color:#fff;border:1px solid #a8842a;border-radius:999px;padding:6px 16px;font-size:14px;font-weight:700;cursor:pointer;">保存する</button>
+</div>
+<script>
+(function(){
+  function mark(){ var el=document.getElementById("saveStatus"); if(el) el.textContent="保存しました（この端末に保存されています）"; }
+  window.__onSaved = mark;
+  var b=document.getElementById("saveBtn");
+  if(b) b.addEventListener("click", function(){ if(window.__manualSave){ window.__manualSave(); } mark(); });
+})();
+</script>
+
     <div class="wrap">
       <header>
         <h1>ANA特典航空券 必要マイル計算</h1>
@@ -933,9 +946,10 @@
     var DEFAULTS = JSON.parse(JSON.stringify(S));
     var STORAGE_KEY = "anaMileCalcState.v1";
     var _suppressSave = false;
+    window.__manualSave = function(){ saveState(); };
     function saveState(){
       if(_suppressSave) return;
-      try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(S)); }catch(e){}
+      try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(S)); if(window.__onSaved) window.__onSaved(); }catch(e){}
     }
     function isDateStr(v){ return typeof v==="string" && (v==="" || /^\d{4}-\d{2}-\d{2}$/.test(v)); }
     function loadState(){
