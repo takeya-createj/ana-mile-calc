@@ -1,0 +1,897 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>プライオリティパス付きカード診断</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      * { box-sizing: border-box; }
+      :root {
+        color-scheme: light dark;
+        --bg: #f4f6f5;
+        --surface: #ffffff;
+        --surface-2: #eef2f0;
+        --ink: #1d2622;
+        --ink-2: #4c5a53;
+        --line: #d8e0db;
+        --accent: #14684a;
+        --accent-ink: #ffffff;
+        --accent-soft: #e2efe8;
+        --gold: #a97e1f;
+        --gold-soft: #f7efdb;
+        --warn-bg: #fdf3e3;
+        --warn-line: #e5c98f;
+        --warn-ink: #6d5212;
+        --bad: #b03a2e;
+        --shadow: 0 1px 3px rgba(20, 40, 30, .08), 0 8px 24px rgba(20, 40, 30, .06);
+        --radius: 14px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #121715;
+          --surface: #1c2320;
+          --surface-2: #242d29;
+          --ink: #e8edea;
+          --ink-2: #a7b5ad;
+          --line: #33413a;
+          --accent: #3fae7f;
+          --accent-ink: #0d1f16;
+          --accent-soft: #1e3329;
+          --gold: #d9ab4a;
+          --gold-soft: #38300f;
+          --warn-bg: #33290f;
+          --warn-line: #6d5a24;
+          --warn-ink: #ecd28e;
+          --bad: #e07a6d;
+          --shadow: 0 1px 3px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.3);
+        }
+      }
+      html { scroll-behavior: smooth; }
+      @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+        line-height: 1.7;
+        font-size: 16px;
+      }
+      .wrap { max-width: 780px; margin: 0 auto; padding: 20px 16px 56px; }
+      h1 { font-size: 1.55rem; line-height: 1.4; font-weight: 900; margin: 8px 0 10px; }
+      h2 { font-size: 1.2rem; font-weight: 900; margin: 0 0 10px; }
+      p { margin: 0 0 12px; }
+      .lead { color: var(--ink-2); font-size: .98rem; }
+      .lead strong { color: var(--ink); }
+
+      /* ---------- question cards ---------- */
+      .qcard {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        padding: 18px 18px 14px;
+        margin: 16px 0;
+      }
+      .qhead { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+      .qtitle { display: flex; gap: 10px; align-items: baseline; }
+      .qnum {
+        flex: none; width: 28px; height: 28px; border-radius: 50%;
+        background: var(--accent); color: var(--accent-ink);
+        display: inline-flex; align-items: center; justify-content: center;
+        font-weight: 900; font-size: .9rem; transform: translateY(4px);
+      }
+      .qtitle h2 { font-size: 1.08rem; }
+      .qsub { color: var(--ink-2); font-size: .88rem; margin: 2px 0 12px 38px; }
+      .use-toggle {
+        display: inline-flex; align-items: center; gap: 8px;
+        background: var(--surface-2); border: 1px solid var(--line);
+        border-radius: 999px; padding: 8px 14px 8px 10px;
+        font-size: .85rem; font-weight: 700; cursor: pointer; min-height: 40px;
+        user-select: none; white-space: nowrap;
+      }
+      .use-toggle input { width: 20px; height: 20px; accent-color: var(--accent); margin: 0; cursor: pointer; }
+      .qcard.off .qbody { opacity: .38; pointer-events: none; }
+      .qcard.off .qtitle h2 { color: var(--ink-2); }
+      .off-note { display: none; margin: 0 0 4px 38px; font-size: .85rem; color: var(--ink-2); }
+      .qcard.off .off-note { display: block; }
+
+      .opts { display: grid; gap: 10px; margin-left: 38px; }
+      @media (max-width: 560px) { .opts, .qsub, .off-note { margin-left: 0; } }
+      .opt { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+      .opt input { flex: none; width: 22px; height: 22px; margin: 13px 0 0 2px; accent-color: var(--accent); cursor: pointer; }
+      .opt .optbox {
+        flex: 1; min-width: 0; display: block; border: 1.5px solid var(--line); border-radius: 10px;
+        padding: 12px 14px; background: var(--surface); cursor: pointer;
+        transition: border-color .15s, background .15s;
+      }
+      .opt .optbox b { display: block; font-size: 1rem; }
+      .opt .optbox span { display: block; font-size: .85rem; color: var(--ink-2); margin-top: 2px; }
+      .opt input:checked + .optbox { border-color: var(--accent); background: var(--accent-soft); }
+      .opt input:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+      .opts.two { grid-template-columns: 1fr 1fr; }
+      @media (max-width: 560px) { .opts.two { grid-template-columns: 1fr; } }
+
+      /* restaurant switch */
+      .switch-row { display: flex; align-items: center; gap: 14px; margin-left: 38px; flex-wrap: wrap; }
+      @media (max-width: 560px) { .switch-row { margin-left: 0; } }
+      .switch-input {
+        appearance: none; -webkit-appearance: none; flex: none;
+        width: 58px; height: 34px; border: none; border-radius: 999px;
+        background: var(--line); position: relative; cursor: pointer; margin: 0;
+        transition: background .15s;
+      }
+      .switch-input::after { content: ""; position: absolute; top: 4px; left: 4px; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: left .15s; }
+      .switch-input:checked { background: var(--accent); }
+      .switch-input:checked::after { left: 28px; }
+      .switch-input:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+      .switch-state { font-weight: 900; font-size: 1.05rem; }
+      .switch-note { font-size: .85rem; color: var(--ink-2); flex-basis: 100%; }
+
+      .diagnose-bar { margin: 22px 0 6px; text-align: center; }
+      .btn-diagnose {
+        appearance: none; border: none; cursor: pointer;
+        background: var(--accent); color: var(--accent-ink);
+        font-family: inherit; font-weight: 900; font-size: 1.12rem;
+        padding: 16px 42px; border-radius: 999px; min-height: 56px;
+        box-shadow: var(--shadow);
+      }
+      .btn-diagnose:active { transform: translateY(1px); }
+      .diagnose-note { font-size: .82rem; color: var(--ink-2); margin-top: 10px; }
+
+      /* ---------- results ---------- */
+      #results { display: none; margin-top: 34px; }
+      #results.show { display: block; }
+      .cond-panel {
+        background: var(--surface-2); border: 1px solid var(--line);
+        border-radius: var(--radius); padding: 16px 18px; margin-bottom: 18px;
+      }
+      .cond-panel h2 { font-size: 1rem; }
+      .cond-grid { display: grid; gap: 8px; }
+      .cond-row {
+        display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+        padding: 8px 8px 8px 14px; min-height: 48px;
+      }
+      .cond-row .cond-label { font-size: .92rem; font-weight: 700; }
+      .cond-row .cond-label small { display: block; font-weight: 400; color: var(--ink-2); font-size: .8rem; }
+      .cond-row .use-toggle { flex: none; }
+      .cond-rest { display: flex; align-items: center; gap: 10px; }
+      .btn-back {
+        appearance: none; background: none; border: 1.5px solid var(--accent); color: var(--accent);
+        font-family: inherit; font-weight: 700; font-size: .92rem;
+        border-radius: 999px; padding: 10px 20px; cursor: pointer; min-height: 44px; margin-top: 12px;
+      }
+      .notice {
+        background: var(--warn-bg); border: 1px solid var(--warn-line); color: var(--warn-ink);
+        border-radius: 10px; padding: 12px 14px; font-size: .9rem; margin-bottom: 16px;
+      }
+      .jal-note {
+        border: 1.5px solid var(--gold); background: var(--gold-soft);
+        border-radius: 10px; padding: 14px 16px; font-size: .92rem; margin-bottom: 16px;
+      }
+      .jal-note b { display: block; margin-bottom: 4px; }
+
+      .result-card {
+        background: var(--surface); border: 1px solid var(--line);
+        border-radius: var(--radius); box-shadow: var(--shadow);
+        padding: 20px; margin-bottom: 16px;
+      }
+      .result-card.top { border: 2px solid var(--accent); padding: 22px 20px; }
+      .rank {
+        display: inline-block; font-weight: 900; font-size: .82rem;
+        border-radius: 999px; padding: 4px 12px; margin-bottom: 8px;
+      }
+      .rank.first { background: var(--accent); color: var(--accent-ink); }
+      .rank.other { background: var(--surface-2); color: var(--ink-2); border: 1px solid var(--line); }
+      .result-card h3 { font-size: 1.18rem; font-weight: 900; margin: 0 0 2px; line-height: 1.45; }
+      .result-card.top h3 { font-size: 1.3rem; }
+      .fee-line { font-size: .95rem; color: var(--ink-2); margin-bottom: 10px; }
+      .fee-line b { color: var(--ink); font-size: 1.05rem; }
+      .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 12px; }
+      .chip {
+        font-size: .8rem; font-weight: 700; border-radius: 999px; padding: 5px 11px;
+        background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2);
+      }
+      .chip.ok { background: var(--accent-soft); border-color: var(--accent); color: var(--ink); }
+      .chip.mile { background: var(--gold-soft); border-color: var(--gold); color: var(--ink); }
+      .reasons { margin: 0 0 6px; padding-left: 1.2em; }
+      .reasons li { margin-bottom: 4px; font-size: .95rem; }
+      .cautions { margin: 8px 0 0; padding-left: 1.2em; color: var(--ink-2); font-size: .88rem; }
+      .cautions li { margin-bottom: 3px; }
+      .access-note { font-size: .88rem; color: var(--bad); font-weight: 700; margin-top: 8px; }
+
+      .compare { margin-top: 14px; border-top: 1px dashed var(--line); padding-top: 14px; }
+      .compare h4 { margin: 0 0 8px; font-size: .98rem; font-weight: 900; }
+      .compare table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+      .compare th, .compare td { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: right; vertical-align: top; }
+      .compare th:first-child, .compare td:first-child { text-align: left; }
+      .compare thead th { font-size: .82rem; color: var(--ink-2); border-bottom: 2px solid var(--line); }
+      .compare .total td { font-weight: 900; border-bottom: none; font-size: 1rem; }
+      .compare .cheaper { color: var(--accent); }
+      .compare-note { font-size: .8rem; color: var(--ink-2); margin-top: 6px; }
+      .compare-unavail { font-size: .9rem; color: var(--ink-2); background: var(--surface-2); border-radius: 8px; padding: 10px 12px; }
+
+      /* ---------- all cards list ---------- */
+      .allcards { margin-top: 40px; }
+      .allcards > p { color: var(--ink-2); font-size: .9rem; }
+      details.card-detail {
+        background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+        margin-bottom: 8px; overflow: hidden;
+      }
+      details.card-detail summary {
+        cursor: pointer; padding: 14px 16px; font-weight: 700; min-height: 48px;
+        display: flex; justify-content: space-between; gap: 10px; align-items: baseline; list-style: none;
+      }
+      details.card-detail summary::-webkit-details-marker { display: none; }
+      details.card-detail summary .s-fee { font-weight: 400; color: var(--ink-2); font-size: .85rem; white-space: nowrap; }
+      .detail-body { padding: 0 16px 14px; font-size: .9rem; }
+      .detail-body dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 14px; margin: 0; }
+      .detail-body dt { color: var(--ink-2); font-size: .85rem; white-space: nowrap; }
+      .detail-body dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+
+      footer.notes { margin-top: 40px; border-top: 1px solid var(--line); padding-top: 16px; font-size: .82rem; color: var(--ink-2); }
+      footer.notes p { margin-bottom: 8px; }
+
+      /* ===== 見やすさ・目立たせ強化（2026-11-26改修） ===== */
+      body { font-size: 18px; line-height: 1.9; }
+      .wrap { max-width: 840px; padding: 24px 18px 72px; }
+      p { margin-bottom: 16px; }
+
+      /* ヒーロー */
+      .hero {
+        background: var(--accent); color: var(--accent-ink);
+        border-radius: 20px; padding: 30px 28px 18px; margin-bottom: 30px;
+        box-shadow: var(--shadow);
+      }
+      .hero-badge {
+        display: inline-block; background: var(--gold); color: #1d1602;
+        font-weight: 900; font-size: .88rem; border-radius: 999px;
+        padding: 6px 16px; margin-bottom: 14px; letter-spacing: .02em;
+      }
+      .hero h1 { color: var(--accent-ink); font-size: 2rem; line-height: 1.45; margin: 0 0 14px; }
+      .hero .lead { color: var(--accent-ink); font-size: 1.02rem; opacity: .96; }
+      .hero .lead strong { color: var(--accent-ink); border-bottom: 3px solid var(--gold); }
+
+      /* 質問カード：パートごとに枠で大きく区切る */
+      .qcard {
+        padding: 28px 26px 20px; margin: 28px 0;
+        border: 2px solid var(--line); border-top: 8px solid var(--accent);
+        border-radius: 18px;
+        box-shadow: 0 2px 6px rgba(20, 40, 30, .10), 0 14px 32px rgba(20, 40, 30, .10);
+      }
+      #q-who, #q-miles { border-top-color: var(--gold); }
+      #q-who .qnum, #q-miles .qnum { background: var(--gold); color: #1d1602; }
+      .qnum { width: 42px; height: 42px; font-size: 1.2rem; transform: translateY(2px); }
+      .qtitle h2 { font-size: 1.32rem; line-height: 1.5; }
+      .qsub { font-size: .98rem; margin: 4px 0 18px 52px; }
+      .off-note { margin-left: 52px; font-size: .92rem; }
+      .opts { gap: 12px; margin-left: 52px; }
+      .switch-row { margin-left: 52px; }
+      @media (max-width: 560px) { .opts, .qsub, .off-note, .switch-row { margin-left: 0; } }
+      .use-toggle { font-size: .92rem; font-weight: 900; padding: 10px 16px 10px 12px; border-width: 2px; min-height: 46px; }
+      .use-toggle input { width: 22px; height: 22px; }
+
+      /* 選択肢：大きく、選んだものが一目で分かる */
+      .opt input { width: 26px; height: 26px; margin-top: 17px; }
+      .opt .optbox { position: relative; border-width: 2px; border-radius: 14px; padding: 16px 44px 16px 18px; }
+      .opt .optbox b { font-size: 1.14rem; }
+      .opt .optbox span { font-size: .94rem; margin-top: 4px; }
+      .opt input:checked + .optbox {
+        border-color: var(--accent); border-width: 3px;
+        box-shadow: 0 4px 14px rgba(20, 40, 30, .14);
+      }
+      .opt input:checked + .optbox::after {
+        content: "✓"; position: absolute; top: 12px; right: 12px;
+        width: 26px; height: 26px; border-radius: 50%;
+        background: var(--accent); color: var(--accent-ink);
+        display: flex; align-items: center; justify-content: center;
+        font-weight: 900; font-size: .95rem; line-height: 1;
+      }
+      .switch-input { width: 68px; height: 40px; }
+      .switch-input::after { width: 32px; height: 32px; }
+      .switch-input:checked::after { left: 32px; }
+      .switch-state { font-size: 1.22rem; }
+      .switch-note { font-size: .92rem; }
+
+      /* 診断ボタン：大きな枠付きバーで目立たせる */
+      .diagnose-bar {
+        background: var(--surface); border: 2px solid var(--accent);
+        border-radius: 18px; padding: 16px 16px 10px; margin-top: 30px;
+        box-shadow: 0 10px 30px rgba(20, 40, 30, .22);
+      }
+      .btn-diagnose {
+        width: 100%; font-size: 1.38rem; letter-spacing: .03em;
+        padding: 20px 32px; min-height: 70px; border-radius: 14px;
+        box-shadow: 0 6px 18px rgba(20, 40, 30, .25);
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .btn-diagnose { animation: diagPulse 2.4s ease-in-out infinite; }
+        @keyframes diagPulse {
+          0%, 100% { box-shadow: 0 6px 18px rgba(20, 40, 30, .25), 0 0 0 0 var(--gold-soft); }
+          50% { box-shadow: 0 6px 18px rgba(20, 40, 30, .25), 0 0 0 9px var(--gold-soft); }
+        }
+      }
+      .diagnose-note { font-size: .9rem; }
+
+      /* 結果 */
+      #results { scroll-margin-top: 12px; }
+      #results > h2 { font-size: 1.65rem !important; margin-bottom: 16px; }
+      .cond-panel { padding: 22px; border-width: 2px; border-radius: 18px; }
+      .cond-panel h2 { font-size: 1.12rem; margin-bottom: 14px; }
+      .cond-row { min-height: 58px; padding: 10px 10px 10px 16px; }
+      .cond-row .cond-label { font-size: 1rem; }
+      .cond-row .cond-label small { font-size: .88rem; }
+      .notice, .jal-note { font-size: 1rem; padding: 16px 18px; border-radius: 14px; }
+      .result-card { padding: 28px 26px; margin-bottom: 22px; border-width: 2px; border-radius: 18px; }
+      .result-card.top {
+        border: 3px solid var(--gold); padding: 30px 26px;
+        box-shadow: 0 0 0 5px var(--gold-soft), 0 16px 36px rgba(20, 40, 30, .16);
+      }
+      .rank { font-size: .98rem; padding: 7px 18px; margin-bottom: 12px; }
+      .result-card h3 { font-size: 1.32rem; }
+      .result-card.top h3 { font-size: 1.5rem; }
+      .fee-line { font-size: 1.04rem; margin-bottom: 14px; }
+      .fee-line b { font-size: 1.22rem; }
+      .chip { font-size: .9rem; padding: 7px 14px; border-width: 1.5px; }
+      .reasons li { font-size: 1.03rem; margin-bottom: 7px; }
+      .cautions { font-size: .95rem; }
+      .compare table { font-size: .98rem; }
+      .compare .total td { font-size: 1.1rem; }
+      .btn-back { font-size: 1rem; padding: 12px 24px; min-height: 50px; border-width: 2px; }
+
+      /* 全カード一覧 */
+      .allcards { margin-top: 52px; border-top: 3px solid var(--line); padding-top: 30px; }
+      .allcards > h2 { font-size: 1.4rem; }
+      .allcards > p { font-size: .98rem; }
+      details.card-detail { border-width: 2px; border-radius: 14px; margin-bottom: 10px; }
+      details.card-detail summary { padding: 18px 20px; font-size: 1.06rem; min-height: 58px; }
+      details.card-detail summary .s-fee { font-size: .94rem; }
+      .detail-body { padding: 0 20px 18px; font-size: .98rem; }
+      footer.notes { font-size: .9rem; }
+
+      @media (max-width: 560px) {
+        body { font-size: 17px; }
+        .hero { padding: 24px 20px 12px; }
+        .hero h1 { font-size: 1.6rem; }
+        .qcard { padding: 22px 16px 16px; }
+        .qtitle h2 { font-size: 1.2rem; }
+        .result-card, .result-card.top { padding: 22px 16px; }
+        .btn-diagnose { font-size: 1.22rem; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <div class="hero">
+        <span class="hero-badge">5つの質問に答えるだけ ・ 14枚から診断</span>
+        <h1>プライオリティ・パス付きカード診断</h1>
+      <p class="lead">
+        「プライオリティ・パス付き」と書いてあっても、カードによって<strong>無料で使える回数・同伴者の料金・家族カードへの付帯・レストラン特典の可否</strong>は大きく違います。
+        5つの質問に答えると、比較中の<strong>14枚</strong>の中から、あなたの使い方に合うカードをおすすめ順に表示します。
+      </p>
+      <p class="lead">
+        各質問の右上にあるチェックを外すと、その条件を<strong>判定に使わない</strong>診断もできます。結果画面からも条件のON／OFFを切り替えて、その場で診断し直せます。
+      </p>
+      </div>
+
+      <form id="quiz" novalidate>
+        <!-- Q1 -->
+        <section class="qcard" id="q-trips">
+          <div class="qhead">
+            <div class="qtitle"><span class="qnum">1</span><h2>年何回くらい旅行しますか</h2></div>
+            <label class="use-toggle"><input type="checkbox" data-use="trips" checked />この条件を判定に使う</label>
+          </div>
+          <p class="off-note">この条件は判定に使っていません（利用回数を問わず診断します）。</p>
+          <div class="qbody">
+            <p class="qsub">ラウンジを使う回数の目安になります。往復で出発・到着の両方で使うと、利用回数は旅行回数の約2倍になります。</p>
+            <div class="opts" role="radiogroup" aria-label="年間の旅行回数">
+              <label class="opt"><input type="radio" name="trips" value="low" /><span class="optbox"><b>年1〜2回</b><span>ラウンジ利用は年3回程度の想定で試算します</span></span></label>
+              <label class="opt"><input type="radio" name="trips" value="mid" checked /><span class="optbox"><b>年3〜4回</b><span>ラウンジ利用は年7回程度の想定で試算します</span></span></label>
+              <label class="opt"><input type="radio" name="trips" value="high" /><span class="optbox"><b>年5回以上</b><span>ラウンジ利用は年12回程度の想定で試算します</span></span></label>
+            </div>
+          </div>
+        </section>
+
+        <!-- Q2 -->
+        <section class="qcard" id="q-who">
+          <div class="qhead">
+            <div class="qtitle"><span class="qnum">2</span><h2>ラウンジには誰と入りますか</h2></div>
+            <label class="use-toggle"><input type="checkbox" data-use="who" checked />この条件を判定に使う</label>
+          </div>
+          <p class="off-note">この条件は判定に使っていません（同伴者・家族カードの条件と、持ち方の比較は表示しません）。</p>
+          <div class="qbody">
+            <p class="qsub">結果では「本人が1枚持って同伴者として入れる持ち方」と「家族が家族カードでそれぞれ持つ持ち方」の年間コストも比べます。</p>
+            <div class="opts" role="radiogroup" aria-label="誰とラウンジに入るか">
+              <label class="opt"><input type="radio" name="who" value="solo" /><span class="optbox"><b>ひとりで入る</b><span>同伴者料金や家族カードは気にしなくてOKです</span></span></label>
+              <label class="opt"><input type="radio" name="who" value="partner" checked /><span class="optbox"><b>パートナーと2人で</b><span>同伴者料金と、家族カードにパスが付くかが分かれ目です</span></span></label>
+              <label class="opt"><input type="radio" name="who" value="family" /><span class="optbox"><b>家族で（3〜4人）</b><span>試算では大人2人＋お子さま1人の同伴を想定します</span></span></label>
+            </div>
+          </div>
+        </section>
+
+        <!-- Q3 -->
+        <section class="qcard" id="q-rest">
+          <div class="qhead">
+            <div class="qtitle"><span class="qnum">3</span><h2>空港レストランの特典も使いたいですか</h2></div>
+            <label class="use-toggle"><input type="checkbox" data-use="rest" checked />この条件を判定に使う</label>
+          </div>
+          <p class="off-note">この条件は判定に使っていません（レストラン特典の絞り込みは無効です）。</p>
+          <div class="qbody">
+            <p class="qsub">プライオリティ・パスには、ラウンジだけでなく空港レストランやリフレッシュ施設で割引が受けられる特典があります。ただし使えるのは一部のカードだけです。このスイッチは結果画面でも付け外しできます。</p>
+            <div class="switch-row">
+              <input type="checkbox" class="switch-input" id="restOnly" aria-label="レストラン特典が使えるカードだけに絞る" />
+              <span class="switch-state" id="restState">絞り込み：OFF</span>
+              <span class="switch-note">ONにすると、レストラン特典が使えるカードだけを候補にします（セゾンプラチナ・ビジネス、apollostation THE PLATINUM、ラグジュアリーカードの3系統のみ）。</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Q4 -->
+        <section class="qcard" id="q-miles">
+          <div class="qhead">
+            <div class="qtitle"><span class="qnum">4</span><h2>普段貯めているマイルは？</h2></div>
+            <label class="use-toggle"><input type="checkbox" data-use="miles" checked />この条件を判定に使う</label>
+          </div>
+          <p class="off-note">この条件は判定に使っていません（マイルとの相性は見ずに診断します）。</p>
+          <div class="qbody">
+            <p class="qsub">カード決済で貯まるポイントが、ANAマイル／JALマイルに交換できるかどうかで振り分けます。ANA派にはANAマイルに交換できるカードを、JAL派にはJALマイルに交換できるカードを優先します。</p>
+            <div class="opts two" role="radiogroup" aria-label="普段貯めているマイル">
+              <label class="opt"><input type="radio" name="miles" value="ana" /><span class="optbox"><b>ANAマイル</b><span>ANAマイルに交換できるポイントが貯まるカードを優先</span></span></label>
+              <label class="opt"><input type="radio" name="miles" value="jal" /><span class="optbox"><b>JALマイル</b><span>JALマイルに交換できるポイントが貯まるカードを優先</span></span></label>
+              <label class="opt"><input type="radio" name="miles" value="either" checked /><span class="optbox"><b>どちらでも良い</b><span>ANA・JALどちらかに交換できればOKとして診断</span></span></label>
+              <label class="opt"><input type="radio" name="miles" value="none" /><span class="optbox"><b>特になし</b><span>マイルは気にせず、ラウンジ条件だけで診断</span></span></label>
+            </div>
+          </div>
+        </section>
+
+        <!-- Q5 -->
+        <section class="qcard" id="q-budget">
+          <div class="qhead">
+            <div class="qtitle"><span class="qnum">5</span><h2>年会費はいくらまで出せますか</h2></div>
+            <label class="use-toggle"><input type="checkbox" data-use="budget" checked />この条件を判定に使う</label>
+          </div>
+          <p class="off-note">この条件は判定に使っていません（年会費の上限なしで診断します）。</p>
+          <div class="qbody">
+            <p class="qsub">本会員の年会費（税込）の上限です。同伴者料金などを含めた年間コストの試算は、結果で別途比べます。</p>
+            <div class="opts two" role="radiogroup" aria-label="年会費の上限">
+              <label class="opt"><input type="radio" name="budget" value="15000" /><span class="optbox"><b>〜15,000円</b><span>まずは安く持ちたい</span></span></label>
+              <label class="opt"><input type="radio" name="budget" value="35000" checked /><span class="optbox"><b>〜35,000円</b><span>コスパ重視の価格帯</span></span></label>
+              <label class="opt"><input type="radio" name="budget" value="60000" /><span class="optbox"><b>〜60,000円</b><span>条件の良さも取りにいく</span></span></label>
+              <label class="opt"><input type="radio" name="budget" value="110000" /><span class="optbox"><b>〜110,000円</b><span>上位カードも視野に</span></span></label>
+              <label class="opt"><input type="radio" name="budget" value="any" /><span class="optbox"><b>気にしない</b><span>最上位カードまで含めて診断</span></span></label>
+            </div>
+          </div>
+        </section>
+
+        <div class="diagnose-bar">
+          <button type="button" class="btn-diagnose" id="btnDiagnose">診断する</button>
+          <p class="diagnose-note">診断対象は14枚。条件データは2026年11月26日時点の各カード公式情報をもとにしています。</p>
+        </div>
+      </form>
+
+      <!-- ======= results ======= -->
+      <section id="results" aria-live="polite">
+        <h2 style="font-size:1.35rem;">診断結果</h2>
+
+        <div class="cond-panel">
+          <h2>条件の見直し（切り替えると、その場で診断し直します）</h2>
+          <div class="cond-grid">
+            <div class="cond-row"><span class="cond-label">① 旅行回数<small id="condTripsVal"></small></span><label class="use-toggle"><input type="checkbox" data-use="trips" checked />判定に使う</label></div>
+            <div class="cond-row"><span class="cond-label">② 誰と入るか<small id="condWhoVal"></small></span><label class="use-toggle"><input type="checkbox" data-use="who" checked />判定に使う</label></div>
+            <div class="cond-row"><span class="cond-label">③ レストラン特典で絞る</span><span class="cond-rest"><input type="checkbox" class="switch-input" id="restOnly2" aria-label="レストラン特典が使えるカードだけに絞る（結果画面）" /><label class="use-toggle"><input type="checkbox" data-use="rest" checked />判定に使う</label></span></div>
+            <div class="cond-row"><span class="cond-label">④ 貯めているマイル<small id="condMilesVal"></small></span><label class="use-toggle"><input type="checkbox" data-use="miles" checked />判定に使う</label></div>
+            <div class="cond-row"><span class="cond-label">⑤ 年会費の上限<small id="condBudgetVal"></small></span><label class="use-toggle"><input type="checkbox" data-use="budget" checked />判定に使う</label></div>
+          </div>
+          <button type="button" class="btn-back" id="btnBack">質問に戻って答えを変える</button>
+        </div>
+
+        <div id="resultBody"></div>
+      </section>
+
+      <!-- ======= all cards ======= -->
+      <section class="allcards">
+        <h2>診断対象のカード一覧（14枚）</h2>
+        <p>診断に使っている条件データです。カード名をタップすると詳細が開きます。マリオットボンヴォイ・アメックス・プレミアムはプライオリティ・パスが付帯しないため、診断対象には含めていません（新規発行が終了したミライノ カード PLATINUMも対象外です）。</p>
+        <div id="allCards"></div>
+      </section>
+
+      <footer class="notes">
+        <p>※ カードの条件は2026年11月26日時点の情報です。プライオリティ・パスの条件は変更が相次いでいるため、申し込みの前に必ず各カード会社の公式ページで最新の条件をご確認ください。</p>
+        <p>※ 年間コストの試算は、ラウンジ利用回数の目安（年1〜2回の旅行＝年3回、年3〜4回＝年7回、年5回以上＝年12回）と、米ドル建て料金の換算（1米ドル＝150円、35米ドル＝5,250円）をもとにした概算です。実際の請求額は為替レートや利用空港によって変わります。</p>
+        <p>※ 「家族がそれぞれ持つ」試算は、配偶者1人が家族カードを持つ想定です。家族カードの年会費・プライオリティ・パスの発行条件はカードにより異なります。</p>
+      </footer>
+    </main>
+
+    <script>
+      "use strict";
+      var USD = 150, FEE35 = 35 * USD; // 5,250円
+
+      /* ============ カードデータ（2026年11月26日時点・公式情報ベース） ============ */
+      var CARDS = [
+        { id:"saison", name:"セゾンプラチナ・ビジネス・アメリカン・エキスプレス®・カード", short:"セゾンプラチナ・ビジネス",
+          fee:33000, feeNote:"初年度無料／2年目以降 33,000円", freeLimit:Infinity, freeLabel:"回数無制限（プレステージ）",
+          companionFree:0, companionFeeYen:FEE35, companionLabel:"1名 35米ドル",
+          familyPP:"unknown", familyFee:3300, familyLabel:"追加カード（年会費3,300円）への発行可否は公式未確認",
+          restaurant:true, restaurantLabel:"使える（レストラン・リフレッシュも無制限）",
+          ana:true, jal:true, points:"永久不滅ポイント", access:"",
+          blurb:"初年度無料でプレステージが試せる唯一の1枚。レストラン特典まで無制限に使えます。" },
+        { id:"jcb", name:"JCBプラチナ", short:"JCBプラチナ",
+          fee:27500, feeNote:"年会費 27,500円", freeLimit:Infinity, freeLabel:"回数無制限（プレステージ相当）",
+          companionFree:0, companionFeeYen:2200, companionLabel:"1名 2,200円（円建て）",
+          familyPP:false, familyFee:null, familyLabel:"付帯なし",
+          restaurant:false, restaurantLabel:"国内は対象外",
+          ana:true, jal:true, points:"Oki Dokiポイント", access:"",
+          blurb:"同伴者料金が1名2,200円と円建てで安いのが特徴。パートナーと入る回数が多い人向き。" },
+        { id:"mufg", name:"三菱UFJカード・プラチナ・アメリカン・エキスプレス®・カード", short:"三菱UFJプラチナ・アメックス",
+          fee:22000, feeNote:"年会費 22,000円（家族会員1名は年会費無料）", freeLimit:10, freeLabel:"年10回まで（2026年12月2日から）",
+          companionFree:0, companionFeeYen:FEE35, companionLabel:"1名 35米ドル",
+          familyPP:true, familyFee:0, familyLabel:"発行可（家族も年10回まで）",
+          restaurant:false, restaurantLabel:"対象外（ラウンジのみ）",
+          ana:true, jal:true, points:"グローバルポイント", access:"",
+          blurb:"年会費22,000円で家族カードにもパスが付く、バランスの取れた1枚。" },
+        { id:"apollo", name:"apollostation THE PLATINUM", short:"apollostation THE PLATINUM",
+          fee:22000, feeNote:"年会費 22,000円（年間300万円利用で次年度無料）", freeLimit:5, freeLabel:"年5回まで無料（2026年8月3日改定）",
+          companionFree:0, companionFeeYen:FEE35, companionLabel:"1名 35米ドル",
+          familyPP:true, familyFee:3300, familyLabel:"発行可（家族も年5回まで。家族カード年会費3,300円・初年度無料）",
+          restaurant:true, restaurantLabel:"使える（年5回の無料枠を消費）",
+          ana:true, jal:false, points:"プラスポイント", access:"",
+          blurb:"家族も各自の無料枠を持てて、レストラン特典も使える。ガソリン値引き特典もあり。" },
+        { id:"amexgold", name:"アメリカン・エキスプレス®・ゴールド・プリファード・カード", short:"アメックス・ゴールド・プリファード",
+          fee:39600, feeNote:"年会費 39,600円", freeLimit:2, freeLabel:"年2回まで無料（3回目以降 1回35米ドル）",
+          companionFree:0, companionFeeYen:FEE35, companionLabel:"1名 35米ドル",
+          familyPP:true, familyFee:0, familyLabel:"発行可（家族も各自 年2回まで無料）",
+          restaurant:false, restaurantLabel:"対象外（ラウンジのみ）",
+          ana:true, jal:true, points:"メンバーシップ・リワード", access:"",
+          blurb:"無料枠は年2回と少なめですが、家族カード会員も別枠で年2回使えます。アメックスの旅行・ホテル特典込みで検討するカード。" },
+        { id:"amexplat", name:"アメリカン・エキスプレス®・プラチナ・カード", short:"アメックス・プラチナ",
+          fee:165000, feeNote:"年会費 165,000円（家族カード4枚まで無料）", freeLimit:Infinity, freeLabel:"回数無制限（プレステージ相当）",
+          companionFree:1, companionFeeYen:FEE35, companionLabel:"1名まで無料（2名目から35米ドル）",
+          familyPP:true, familyFee:0, familyLabel:"発行可（家族も無制限・同伴者1名無料）",
+          restaurant:false, restaurantLabel:"対象外（ラウンジのみ）",
+          ana:true, jal:true, points:"メンバーシップ・リワード", access:"",
+          blurb:"家族カード4枚まで無料で、全員が無制限＋同伴者1名無料。家族全員で使うなら随一の条件。" },
+        { id:"dinersprem", name:"ダイナースクラブ プレミアムカード", short:"ダイナースクラブ プレミアム",
+          fee:165000, feeNote:"年会費 165,000円（家族カード2枚まで無料）", freeLimit:Infinity, freeLabel:"回数無制限",
+          companionFree:1, companionFeeYen:FEE35, companionLabel:"1名まで無料",
+          familyPP:"unknown", familyFee:0, familyLabel:"家族カードは2枚まで無料。家族会員のPP発行条件は要確認",
+          restaurant:false, restaurantLabel:"国内は対象外（2025年4月改定。海外の提携施設は利用可）",
+          ana:true, jal:true, points:"ダイナースクラブ リワードポイント", access:"招待制（インビテーション）でのみ取得できるカードです",
+          blurb:"同伴者1名無料で回数無制限。グルメ特典やコンシェルジュまで含めた総合力のカード。" },
+        { id:"luxury", name:"ラグジュアリーカード（チタン）", short:"ラグジュアリーカード チタン",
+          fee:55000, feeNote:"年会費 55,000円（2027年1月以降の申込は75,000円に改定予定）", freeLimit:Infinity, freeLabel:"回数無制限（プレステージ）",
+          companionFree:0, companionFeeYen:FEE35, companionLabel:"1名 35米ドル",
+          familyPP:true, familyFee:16500, familyLabel:"発行可（家族会員もプレステージ無料。家族年会費16,500円）",
+          restaurant:true, restaurantLabel:"使える（レストラン・スパも対象）",
+          ana:true, jal:true, points:"ポイント", access:"",
+          blurb:"プライオリティ・パスの条件はブラック／ゴールドと共通。パス目的なら最安のチタンで同じ条件が手に入ります。" },
+        { id:"rakutenprem", name:"楽天プレミアムカード", short:"楽天プレミアムカード",
+          fee:11000, feeNote:"年会費 11,000円", freeLimit:5, freeLabel:"年5回まで無料（6回目以降 1回35米ドル）",
+          companionFree:0, companionFeeYen:FEE35, companionLabel:"1名 35米ドル（2027年1月6日から38米ドル予定）",
+          familyPP:false, familyFee:null, familyLabel:"対象外",
+          restaurant:false, restaurantLabel:"対象外（ラウンジのみ）",
+          ana:true, jal:false, points:"楽天ポイント", access:"",
+          blurb:"いちばん安くプライオリティ・パスを持てる入口の1枚。年5回以内しか使わない人向き。" },
+        { id:"rakutenblack", name:"楽天ブラックカード", short:"楽天ブラックカード",
+          fee:33000, feeNote:"年会費 33,000円", freeLimit:Infinity, freeLabel:"回数無制限",
+          companionFree:2, companionFeeYen:FEE35, companionLabel:"2名まで無料（3名目から35米ドル）",
+          familyPP:false, familyFee:null, familyLabel:"対象外",
+          restaurant:false, restaurantLabel:"対象外（ラウンジのみ）",
+          ana:true, jal:false, points:"楽天ポイント",
+          access:"申込条件あり：楽天プレミアムカードを12カ月以上保有し、直近12カ月の請求金額合計が500万円以上で、楽天e-NAVIに申込案内が表示されます",
+          blurb:"同伴者2名まで無料は対象カードで唯一。夫婦＋お子さま1人の家族旅行にそのままはまります。" },
+        { id:"anavisa", name:"ANA VISAプラチナ プレミアムカード", short:"ANA VISAプラチナ プレミアム",
+          fee:96800, feeNote:"年会費 96,800円（家族会員 4,400円）", freeLimit:Infinity, freeLabel:"回数無制限（プレステージ）",
+          companionFree:0, companionFeeYen:29*USD, companionLabel:"1名 29米ドル（現行料金は要確認）",
+          familyPP:true, familyFee:4400, familyLabel:"発行可（家族も無料でプレステージ）",
+          restaurant:false, restaurantLabel:"現行条件は要確認",
+          ana:true, jal:false, points:"ANAマイル（決済で直接付与）", access:"",
+          blurb:"決済マイル還元率1.5%＋毎年10,000マイルの継続ボーナス。家族カード4,400円で家族もプレステージは破格。" },
+        { id:"anajcb", name:"ANA JCBカード プレミアム", short:"ANA JCBカード プレミアム",
+          fee:77000, feeNote:"年会費 77,000円", freeLimit:Infinity, freeLabel:"回数無制限（プレステージ）",
+          companionFree:0, companionFeeYen:FEE35, companionLabel:"1名 35米ドル",
+          familyPP:false, familyFee:null, familyLabel:"付帯なし（本会員のみ）",
+          restaurant:false, restaurantLabel:"国内は対象外の見込み",
+          ana:true, jal:false, points:"ANAマイル（決済で直接付与）", access:"",
+          blurb:"国内線ANAラウンジやJCBラウンジも使える、ラウンジの種類が最多クラス。ひとりで使い倒す人向き。" },
+        { id:"anadiners", name:"ANAダイナースクラブ プレミアムカード", short:"ANAダイナース プレミアム",
+          fee:198000, feeNote:"年会費 198,000円（家族カード無料・枚数制限なし）", freeLimit:Infinity, freeLabel:"回数無制限（プレステージ）",
+          companionFree:1, companionFeeYen:FEE35, companionLabel:"1名まで無料",
+          familyPP:true, familyFee:0, familyLabel:"発行可（家族もプレステージ無料）",
+          restaurant:false, restaurantLabel:"国内は対象外（海外の提携施設は利用可）",
+          ana:true, jal:false, points:"ANAマイル（決済で直接付与）", access:"招待制のカードです",
+          blurb:"家族向けの条件だけなら最強クラス。マイル還元率も高水準で、家族全員でANAマイルとラウンジを使い切れる世帯に。" },
+        { id:"anaamex", name:"ANAアメリカン・エキスプレス®・プレミアム・カード", short:"ANAアメックス・プレミアム",
+          fee:187000, feeNote:"年会費 187,000円（家族カード4枚まで無料）", freeLimit:Infinity, freeLabel:"回数無制限",
+          companionFree:1, companionFeeYen:FEE35, companionLabel:"1名まで無料",
+          familyPP:true, familyFee:0, familyLabel:"発行可（家族カード4枚まで無料）",
+          restaurant:false, restaurantLabel:"対象外（ラウンジのみ）",
+          ana:true, jal:false, points:"ANAマイル（決済で直接付与）", access:"",
+          blurb:"アメックス・プラチナのラウンジ条件で、決済がそのままANAマイルに育つ1枚。" }
+      ];
+
+      /* ============ 状態 ============ */
+      var state = {
+        use: { trips:true, who:true, rest:true, miles:true, budget:true },
+        restOnly: false
+      };
+      var VISITS = { low:3, mid:7, high:12 };
+      var COMPANIONS = { solo:0, partner:1, family:2 };
+      var LABELS = {
+        trips: { low:"年1〜2回", mid:"年3〜4回", high:"年5回以上" },
+        who: { solo:"ひとりで入る", partner:"パートナーと2人で", family:"家族で（3〜4人）" },
+        miles: { ana:"ANAマイル", jal:"JALマイル", either:"どちらでも良い", none:"特になし" },
+        budget: { "15000":"〜15,000円", "35000":"〜35,000円", "60000":"〜60,000円", "110000":"〜110,000円", "any":"気にしない" }
+      };
+      function answer(name) {
+        var el = document.querySelector('input[name="' + name + '"]:checked');
+        return el ? el.value : null;
+      }
+      function visits() { return VISITS[answer("trips")] || 7; }
+      function companions() { return state.use.who ? (COMPANIONS[answer("who")] || 0) : 0; }
+      function yen(n) { return n.toLocaleString("ja-JP") + "円"; }
+
+      /* ============ コスト試算 ============ */
+      function overCost(card, v) {
+        if (card.freeLimit === Infinity) return 0;
+        return Math.max(0, v - card.freeLimit) * FEE35;
+      }
+      function companionPerVisit(card, n) {
+        return Math.max(0, n - card.companionFree) * card.companionFeeYen;
+      }
+      function costA(card) { // 本人が1枚持ち、同伴者は同伴者として入る
+        var v = visits(), c = companions();
+        var over = overCost(card, v);
+        var comp = companionPerVisit(card, c) * v;
+        return { fee: card.fee, famFee: 0, over: over, comp: comp, total: card.fee + over + comp };
+      }
+      function costB(card) { // 配偶者が家族カードで自分のパスを持つ
+        if (!state.use.who || answer("who") === "solo") return null;
+        if (card.familyPP !== true) return null;
+        var v = visits();
+        var famFee = (card.familyFee || 0) * 1; // 配偶者1人分
+        var over = overCost(card, v);
+        var childComp = answer("who") === "family" ? companionPerVisit(card, 1) * v : 0;
+        return { fee: card.fee, famFee: famFee, over: over, comp: childComp, total: card.fee + famFee + over + childComp };
+      }
+
+      /* ============ 採点 ============ */
+      function evaluate(card) {
+        var s = 0, reasons = [], cautions = [];
+        var v = visits(), c = companions();
+        if (state.use.trips) {
+          if (card.freeLimit === Infinity) { s += 22; reasons.push("本人のラウンジ利用は回数無制限です"); }
+          else if (card.freeLimit >= v) { s += 18; reasons.push("無料枠は" + card.freeLabel + "。あなたの利用目安（年" + v + "回）なら枠内におさまります"); }
+          else { s -= (v - card.freeLimit) * 4; cautions.push("無料枠は" + card.freeLabel + "。目安の年" + v + "回使うと、超過分は1回35米ドルかかります"); }
+        }
+        if (state.use.who && c > 0) {
+          if (card.companionFree >= c) { s += 26; reasons.push("同伴者" + card.companionFree + "名まで無料で一緒に入れます"); }
+          else if (card.companionFree > 0) { s += 14; reasons.push("同伴者" + card.companionFree + "名まで無料です"); }
+          else if (card.companionFeeYen <= 2200) { s += 12; reasons.push("同伴者料金が1名2,200円と、円建てで安く済みます"); }
+          else { s += 2; cautions.push("同伴者は" + card.companionLabel + "かかります"); }
+          if (card.familyPP === true) { s += 14; reasons.push("家族カードでもプライオリティ・パスを発行できます（" + card.familyLabel + "）"); }
+          else if (card.familyPP === false) { s -= 4; cautions.push("家族カードにはプライオリティ・パスが付帯しません"); }
+          else { cautions.push("家族カードへのプライオリティ・パス発行は公式で要確認です"); }
+        }
+        if (state.use.miles) {
+          var m = answer("miles");
+          if (m === "ana") {
+            if (card.ana) { s += 30; reasons.push("貯まるポイント（" + card.points + "）はANAマイルに交換できます"); }
+            else s -= 12;
+          } else if (m === "jal") {
+            if (card.jal) { s += 30; reasons.push("貯まるポイント（" + card.points + "）はJALマイルに交換できます"); }
+            else s -= 12;
+          } else if (m === "either") {
+            if (card.ana && card.jal) { s += 10; reasons.push("ポイント（" + card.points + "）はANA・JAL両方のマイルに交換できます"); }
+            else if (card.ana || card.jal) { s += 6; reasons.push("ポイント（" + card.points + "）は" + (card.ana ? "ANA" : "JAL") + "マイルに交換できます"); }
+          }
+        }
+        if (state.use.rest && state.restOnly && card.restaurant) {
+          s += 10; reasons.push("空港レストラン・リフレッシュ施設の特典も使えます");
+        }
+        var cA = costA(card), cB = costB(card);
+        var best = cB ? Math.min(cA.total, cB.total) : cA.total;
+        s -= best / 4500;
+        return { card: card, score: s, reasons: reasons, cautions: cautions, costA: cA, costB: cB, best: best };
+      }
+
+      function passesFilters(card) {
+        if (state.use.budget) {
+          var b = answer("budget");
+          if (b !== "any" && card.fee > parseInt(b, 10)) return false;
+        }
+        if (state.use.rest && state.restOnly && !card.restaurant) return false;
+        return true;
+      }
+
+      /* ============ 描画 ============ */
+      function esc(t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
+      function chipsHtml(card) {
+        var h = "";
+        h += '<span class="chip ok">本人の無料利用：' + esc(card.freeLabel) + "</span>";
+        h += '<span class="chip' + (card.companionFree > 0 ? " ok" : "") + '">同伴者：' + esc(card.companionLabel) + "</span>";
+        h += '<span class="chip' + (card.familyPP === true ? " ok" : "") + '">家族カードのPP：' + (card.familyPP === true ? "発行可" : card.familyPP === false ? "付帯なし" : "要確認") + "</span>";
+        h += '<span class="chip' + (card.restaurant ? " ok" : "") + '">レストラン特典：' + (card.restaurant ? "使える" : "対象外・要確認") + "</span>";
+        if (card.ana) h += '<span class="chip mile">ANAマイルに交換可</span>';
+        if (card.jal) h += '<span class="chip mile">JALマイルに交換可</span>';
+        if (!card.ana && !card.jal) h += '<span class="chip">マイル交換：対象外</span>';
+        return h;
+      }
+      function compareHtml(ev) {
+        if (!state.use.who || answer("who") === "solo") return "";
+        var card = ev.card, a = ev.costA, b = ev.costB;
+        var h = '<div class="compare"><h4>持ち方の比較（年間コスト試算）</h4>';
+        if (!b) {
+          var why = card.familyPP === false
+            ? "このカードは家族カードにプライオリティ・パスが付帯しないため、「家族がそれぞれ持つ」持ち方はできません。"
+            : "このカードは家族カードへのプライオリティ・パス発行が公式で確認できないため、「家族がそれぞれ持つ」持ち方の試算はできません。";
+          h += '<div class="compare-unavail">' + why + "</div>";
+          h += '<table><tbody><tr><td>本人が1枚持ち（同伴者として入る）</td><td><b>' + yen(a.total) + "</b>／年</td></tr></tbody></table>";
+          h += '<p class="compare-note">内訳：年会費 ' + yen(a.fee) + (a.over ? " ＋ 無料枠の超過分 " + yen(a.over) : "") + (a.comp ? " ＋ 同伴者料金 " + yen(a.comp) : "") + "（ラウンジ利用 年" + visits() + "回・同伴者" + companions() + "名で試算）</p>";
+          return h + "</div>";
+        }
+        var cheaperA = a.total <= b.total;
+        h += "<table><thead><tr><th></th><th>本人が1枚持ち<br />（同伴者として入る）</th><th>家族がそれぞれ持つ<br />（家族カード＋各自のパス）</th></tr></thead><tbody>";
+        h += "<tr><td>年会費（本会員）</td><td>" + yen(a.fee) + "</td><td>" + yen(b.fee) + "</td></tr>";
+        h += "<tr><td>家族カード年会費</td><td>―</td><td>" + (b.famFee ? yen(b.famFee) : "無料") + "</td></tr>";
+        h += "<tr><td>無料枠の超過分</td><td>" + (a.over ? yen(a.over) : "なし") + "</td><td>" + (b.over ? yen(b.over) : "なし") + "</td></tr>";
+        h += "<tr><td>同伴者料金</td><td>" + (a.comp ? yen(a.comp) : "なし") + "</td><td>" + (b.comp ? yen(b.comp) + "（お子さま分）" : "なし") + "</td></tr>";
+        h += '<tr class="total"><td>年間コスト合計</td><td class="' + (cheaperA ? "cheaper" : "") + '">' + yen(a.total) + "</td><td class=\"" + (!cheaperA ? "cheaper" : "") + '">' + yen(b.total) + "</td></tr>";
+        h += "</tbody></table>";
+        h += '<p class="compare-note">ラウンジ利用 年' + visits() + "回で試算。「家族がそれぞれ持つ」は配偶者1人が家族カードを持つ想定で、各自が自分の無料枠を使うため同伴者料金はかかりません" + (answer("who") === "family" ? "（お子さまは同伴者として入る想定）" : "") + "。</p>";
+        return h + "</div>";
+      }
+      function resultCardHtml(ev, rank) {
+        var card = ev.card;
+        var h = '<article class="result-card' + (rank === 1 ? " top" : "") + '">';
+        h += '<span class="rank ' + (rank === 1 ? "first" : "other") + '">' + (rank === 1 ? "おすすめ" : "次点 " + rank + "位") + "</span>";
+        h += "<h3>" + esc(card.name) + "</h3>";
+        h += '<p class="fee-line">年会費 <b>' + yen(card.fee) + "</b>（税込）｜ 年間コスト試算 " + yen(ev.best) + "〜／年</p>";
+        h += "<p>" + esc(card.blurb) + "</p>";
+        h += '<div class="chips">' + chipsHtml(card) + "</div>";
+        if (ev.reasons.length) {
+          h += '<ul class="reasons">' + ev.reasons.map(function (r) { return "<li>" + esc(r) + "</li>"; }).join("") + "</ul>";
+        }
+        if (ev.cautions.length) {
+          h += '<ul class="cautions">' + ev.cautions.map(function (r) { return "<li>注意：" + esc(r) + "</li>"; }).join("") + "</ul>";
+        }
+        if (card.access) h += '<p class="access-note">' + esc(card.access) + "</p>";
+        if (rank === 1) h += compareHtml(ev);
+        else if (state.use.who && answer("who") !== "solo") {
+          h += '<p class="compare-note">持ち方別の試算：本人が1枚持ち ' + yen(ev.costA.total) + "／年" + (ev.costB ? "｜家族がそれぞれ持つ " + yen(ev.costB.total) + "／年" : "｜家族カードにPP付帯なし（それぞれ持つ持ち方は不可）") + "</p>";
+        }
+        return h + "</article>";
+      }
+
+      function renderResults() {
+        var filtered = CARDS.filter(passesFilters);
+        var relaxed = false;
+        if (!filtered.length) { filtered = CARDS.slice(); relaxed = true; }
+        var ranked = filtered.map(evaluate).sort(function (x, y) {
+          if (y.score !== x.score) return y.score - x.score;
+          return x.best - y.best;
+        });
+        var top = ranked.slice(0, 3);
+        var h = "";
+        if (relaxed) {
+          h += '<div class="notice">設定した条件（年会費の上限やレストラン特典の絞り込み）に合うカードがなかったため、条件を緩めて全カードからおすすめを表示しています。条件パネルでON／OFFを切り替えてみてください。</div>';
+        }
+        if (state.use.miles && answer("miles") === "jal") {
+          h += '<div class="jal-note"><b>JALマイル派の方へ</b>JALマイルが「決済で直接貯まる」プライオリティ・パス付きカードは、実質ありません。そのためこの診断では、貯まるポイントを<b>JALマイルに交換できるカード</b>（メンバーシップ・リワード、永久不滅ポイント、Oki Dokiポイントなど）を優先して表示しています。JALマイルに交換できないカードは順位を下げています。</div>';
+        }
+        if (state.use.miles && answer("miles") === "ana") {
+          h += '<div class="jal-note"><b>ANAマイル派の方へ</b>ANAマイルに交換できるポイントが貯まるカード、または決済でANAマイルが直接貯まるANAプレミアム系カードを優先して表示しています。</div>';
+        }
+        h += top.map(function (ev, i) { return resultCardHtml(ev, i + 1); }).join("");
+        document.getElementById("resultBody").innerHTML = h;
+        // 条件パネルの現在値表示
+        document.getElementById("condTripsVal").textContent = LABELS.trips[answer("trips")] + "（ラウンジ年" + visits() + "回で試算）";
+        document.getElementById("condWhoVal").textContent = LABELS.who[answer("who")];
+        document.getElementById("condMilesVal").textContent = LABELS.miles[answer("miles")];
+        document.getElementById("condBudgetVal").textContent = LABELS.budget[answer("budget")];
+      }
+
+      /* ============ 全カード一覧 ============ */
+      function renderAllCards() {
+        document.getElementById("allCards").innerHTML = CARDS.map(function (card) {
+          var miles = [];
+          if (card.ana) miles.push("ANAマイルに交換可");
+          if (card.jal) miles.push("JALマイルに交換可");
+          return '<details class="card-detail"><summary><span>' + esc(card.short) + '</span><span class="s-fee">年会費 ' + yen(card.fee) + '</span></summary>' +
+            '<div class="detail-body"><dl>' +
+            "<dt>年会費</dt><dd>" + esc(card.feeNote) + "</dd>" +
+            "<dt>本人の無料利用</dt><dd>" + esc(card.freeLabel) + "</dd>" +
+            "<dt>同伴者</dt><dd>" + esc(card.companionLabel) + "</dd>" +
+            "<dt>家族カードのPP</dt><dd>" + esc(card.familyLabel) + "</dd>" +
+            "<dt>レストラン特典</dt><dd>" + esc(card.restaurantLabel) + "</dd>" +
+            "<dt>マイル交換</dt><dd>" + (miles.length ? miles.join("／") + "（" + esc(card.points) + "）" : "対象外") + "</dd>" +
+            (card.access ? "<dt>申込条件</dt><dd>" + esc(card.access) + "</dd>" : "") +
+            "</dl></div></details>";
+        }).join("");
+      }
+
+      /* ============ イベント ============ */
+      function syncUseToggles(key, val) {
+        document.querySelectorAll('input[data-use="' + key + '"]').forEach(function (el) { el.checked = val; });
+        var card = document.getElementById("q-" + key);
+        if (card) card.classList.toggle("off", !val);
+      }
+      document.querySelectorAll("input[data-use]").forEach(function (el) {
+        el.addEventListener("change", function () {
+          var key = el.getAttribute("data-use");
+          state.use[key] = el.checked;
+          syncUseToggles(key, el.checked);
+          if (document.getElementById("results").classList.contains("show")) renderResults();
+        });
+      });
+      function syncRest(val) {
+        state.restOnly = val;
+        document.getElementById("restOnly").checked = val;
+        document.getElementById("restOnly2").checked = val;
+        document.getElementById("restState").textContent = val ? "絞り込み：ON" : "絞り込み：OFF";
+        if (document.getElementById("results").classList.contains("show")) renderResults();
+      }
+      document.getElementById("restOnly").addEventListener("change", function () { syncRest(this.checked); });
+      document.getElementById("restOnly2").addEventListener("change", function () { syncRest(this.checked); });
+      document.querySelectorAll('#quiz input[type="radio"]').forEach(function (el) {
+        el.addEventListener("change", function () {
+          if (document.getElementById("results").classList.contains("show")) renderResults();
+        });
+      });
+      document.getElementById("btnDiagnose").addEventListener("click", function () {
+        renderResults();
+        var r = document.getElementById("results");
+        r.classList.add("show");
+        r.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+      document.getElementById("btnBack").addEventListener("click", function () {
+        document.getElementById("quiz").scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+
+      renderAllCards();
+    </script>
+  
+    <script>
+      /* 保存あり版：診断の回答をこの端末に保存し、次回開いたときに復元する */
+      (function () {
+        var KEY = "ppDiagnosisState.v1";
+        function collect() {
+          var d = { radios: {}, use: {}, restOnly: false, shown: false };
+          document.querySelectorAll('#quiz input[type="radio"]').forEach(function (el) { if (el.checked) d.radios[el.name] = el.value; });
+          document.querySelectorAll("input[data-use]").forEach(function (el) { d.use[el.getAttribute("data-use")] = el.checked; });
+          var r = document.getElementById("restOnly");
+          d.restOnly = r ? r.checked : false;
+          var res = document.getElementById("results");
+          d.shown = res ? res.classList.contains("show") : false;
+          return d;
+        }
+        function save() { try { localStorage.setItem(KEY, JSON.stringify(collect())); } catch (e) {} }
+        var shown = false;
+        try {
+          var raw = localStorage.getItem(KEY);
+          if (raw) {
+            var d = JSON.parse(raw);
+            if (d && typeof d === "object") {
+              if (d.radios) { for (var name in d.radios) { var el = document.querySelector('input[name="' + name + '"][value="' + d.radios[name] + '"]'); if (el) el.checked = true; } }
+              if (d.use) { for (var k in d.use) { var t = document.querySelector('input[data-use="' + k + '"]'); if (t && t.checked !== d.use[k]) { t.checked = d.use[k]; t.dispatchEvent(new Event("change")); } } }
+              if (typeof d.restOnly === "boolean") { var r2 = document.getElementById("restOnly"); if (r2 && r2.checked !== d.restOnly) { r2.checked = d.restOnly; r2.dispatchEvent(new Event("change")); } }
+              shown = !!d.shown;
+            }
+          }
+        } catch (e) {}
+        document.addEventListener("change", save, true);
+        var btn = document.getElementById("btnDiagnose");
+        if (btn) btn.addEventListener("click", function () { setTimeout(save, 0); });
+        if (shown && typeof renderResults === "function") {
+          renderResults();
+          document.getElementById("results").classList.add("show");
+        }
+      })();
+    </script>
+  </body>
+</html>
