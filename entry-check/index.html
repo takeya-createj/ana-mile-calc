@@ -191,6 +191,33 @@
       details.ft-card>summary .ft-oneline{flex-basis:100%;font-size:15.5px;color:var(--ink-soft)}
       details.ft-card>summary .ft-toggle{width:32px;height:32px;font-size:19px}
       .ft-detail{padding-bottom:6px}
+
+      /* accordion: country items open by default, tap heading to hide/show */
+      .toggle-label{flex:none;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:6px 16px;border:1.5px solid var(--accent);border-radius:999px;background:var(--accent-soft);color:var(--accent-deep);font-size:15px;font-weight:700;line-height:1.2;white-space:nowrap}
+      .toggle-label::before{content:"＋ 表示する"}
+      details[open]>summary .toggle-label::before{content:"− 隠す"}
+      details.acc-card{padding:6px 18px 8px}
+      details.acc-card>summary{list-style:none;cursor:pointer;min-height:44px;display:flex;align-items:center;gap:10px;padding:8px 0;flex-wrap:wrap}
+      details.acc-card>summary::-webkit-details-marker{display:none}
+      details.acc-card>summary h3{margin:0;flex:1;min-width:0}
+      .acc-body{padding-bottom:6px}
+      details.subblock{padding:6px 18px 8px}
+      details.subblock>summary{list-style:none;cursor:pointer;min-height:44px;display:flex;align-items:center;gap:10px;padding:8px 0;flex-wrap:wrap}
+      details.subblock>summary::-webkit-details-marker{display:none}
+      details.subblock>summary h3{margin:0;flex:1;min-width:0}
+      details.acc-wrap{margin-top:30px}
+      details.acc-wrap>summary{list-style:none;cursor:pointer;min-height:44px;display:flex;align-items:center;gap:10px;padding:6px 2px;flex-wrap:wrap}
+      details.acc-wrap>summary::-webkit-details-marker{display:none}
+      details.acc-wrap>summary h2.sec{margin:0;flex:1;min-width:0}
+      /* fast-track toggles use the same clear pill label */
+      .ft-toggle{flex:none;width:auto;height:auto;min-height:44px;padding:6px 16px;border:1.5px solid var(--accent);border-radius:999px;background:var(--accent-soft);color:var(--accent-deep);display:inline-flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;line-height:1.2;white-space:nowrap}
+      .ft-toggle::before{content:"＋ 表示する"}
+      details[open]>summary .ft-toggle::before{content:"− 隠す"}
+      details.ft-card>summary .ft-toggle{min-height:44px;font-size:15px}
+      @media (max-width:480px){
+        details.acc-card,details.ft-card{padding-left:14px;padding-right:14px}
+        .toggle-label,.ft-toggle{padding:6px 12px;font-size:14.5px}
+      }
     </style>
   </head>
   <body>
@@ -220,7 +247,6 @@
       <section aria-labelledby="fasttrack-h">
         <details class="ft-wrap" id="ftDetails">
         <summary><h2 class="sec" id="fasttrack-h">空港優先レーン･有料ファストトラックまとめ（主要49空港）</h2><span class="ft-toggle" aria-hidden="true"></span></summary>
-        <p class="ft-hint">タップすると開きます（検索･絞り込み･価格順の並び替えもここから）</p>
         <div class="ft-body">
         <p>入国審査･保安検査の待ち時間を短くする近道を、主要49空港分まとめました。ビジネスクラスでも入国審査は基本的に同じ列で、ゴールドトラックは保安検査が中心です。無料の自動化ゲートが使える空港では、それが最大の近道になります。</p>
         <p class="ft-note">料金は2026-12-12確認時点の目安です（1人あたり･片道が原則、円換算は概算）。予約日･人数･ターミナルで変わります。確認できなかったものは「確認できず」と明記しています。購入･利用の前に、公式ページや搭乗券の案内で最新条件をご確認ください。</p>
@@ -246,10 +272,14 @@
       </section>
 
       <section aria-labelledby="general-h">
-        <h2 class="sec" id="general-h">海外旅行の持ち物チェックリスト（一般編）</h2>
+        <details class="acc-wrap" id="generalDetails" open>
+        <summary><h2 class="sec" id="general-h">海外旅行の持ち物チェックリスト（一般編）</h2><span class="toggle-label" aria-hidden="true"></span></summary>
+        <div class="acc-body">
         <p>どの国へ行くときも共通の持ち物です。準備ができたらチェックを入れてください。<span class="progress" id="generalProgress"></span></p>
         <ul class="checklist" id="generalList"></ul>
         <button type="button" class="resetbtn" id="resetGeneral">一般編のチェックをリセット</button>
+        </div>
+        </details>
       </section>
 
       <footer>
@@ -905,9 +935,9 @@
       }
       function srcLinks(links){
         if(!links||!links.length)return "";
-        return '<div class="card"><h3>出典・公式リンク</h3><ul>'+links.map(function(l){
+        return sectionCard("出典・公式リンク", "", '<ul>'+links.map(function(l){
           return '<li><a class="ext" href="'+l.url+'" target="_blank" rel="noopener">'+esc(l.label)+"</a></li>";
-        }).join("")+"</ul></div>";
+        }).join("")+"</ul>");
       }
       function verifyBadge(on){return on?' <span class="badge badge-verify">要確認</span>':"";}
       function plugFigures(types){
@@ -916,7 +946,7 @@
         }).join("")+'</div><p class="credit">写真：Wikimedia Commons</p>';
       }
       function sectionCard(title, badge, bodyHtml){
-        return '<div class="card"><h3>'+title+(badge||"")+"</h3>"+bodyHtml+"</div>";
+        return '<details class="card acc-card" open><summary><h3>'+title+(badge||"")+'</h3><span class="toggle-label" aria-hidden="true"></span></summary><div class="acc-body">'+bodyHtml+"</div></details>";
       }
       function renderCountry(c){
         var html = '<section class="detail" aria-live="polite">';
@@ -926,14 +956,14 @@
           var chips = [3,7,14,30,45,60,90,120,180].map(function(n){
             return '<button type="button" data-days="'+n+'" aria-pressed="false">'+n+'日</button>';
           }).join("");
-          html += '<div class="card stay-card"><h3>滞在日数でビザ判定</h3>'
+          html += '<details class="card acc-card stay-card" open><summary><h3>滞在日数でビザ判定</h3><span class="toggle-label" aria-hidden="true"></span></summary><div class="acc-body">'
             + '<p>「ビザ不要（免除）」かどうかは<strong>滞在日数</strong>で変わります。この国の目安：<strong>'+esc(rule.short)+'</strong></p>'
             + '<div class="stay-row"><label for="stayDaysInput">予定の滞在日数</label>'
             + '<span class="stay-input"><input type="number" id="stayDaysInput" inputmode="numeric" min="1" max="365" step="1" placeholder="例：7" aria-label="予定の滞在日数（日）" /> 日</span></div>'
             + '<div class="stay-chips" role="group" aria-label="日数の候補">'+chips+'</div>'
             + '<div class="verdict verdict-none" id="stayVerdict" aria-live="polite"></div>'
             + '<p style="font-size:14.5px;color:var(--ink-soft)">日数は「入国日から出国日まで」の滞在日数で入れてください（国により起算方法が異なります。詳細は下のビザ欄を確認してください）。</p>'
-            + '</div>';
+            + '</div></details>';
         }
         var vBadge = c.visaKind==="ok" ? '<span class="badge badge-ok" id="visaBadgeEl">'+esc(c.visaBadge)+"</span>"
                    : c.visaKind==="need" ? '<span class="badge badge-need" id="visaBadgeEl">'+esc(c.visaBadge)+"</span>"
@@ -958,23 +988,23 @@
         html += srcLinks(c.sources);
         if(c.guam){
           var g = c.guam;
-          var gHtml = '<div class="subblock"><h3>'+esc(g.title)+"</h3>";
+          var gHtml = '<details class="subblock" open><summary><h3>'+esc(g.title)+'</h3><span class="toggle-label" aria-hidden="true"></span></summary><div class="acc-body">';
           gHtml += "<p><strong>ビザ制度</strong></p>"+paras(g.visa);
           gHtml += "<p><strong>事前申請：GUAM-CNMI ETA</strong>"+verifyBadge(g.preVerify)+"</p>"+paras(g.pre)+linkBtns(g.preLinks);
           gHtml += "<p><strong>到着時の手続き</strong></p>"+paras(g.arrival)+linkBtns(g.arrivalLinks);
-          gHtml += "</div>";
+          gHtml += "</div></details>";
           html += gHtml;
         }
         var packItems = c.pack.slice();
         if(c.guam && c.guam.pack){ packItems = packItems.concat(c.guam.pack); }
-        html += '<div class="card"><h3>'+esc(c.name)+'専用の持ち物チェック</h3>'
+        html += '<details class="card acc-card" open><summary><h3>'+esc(c.name)+'専用の持ち物チェック</h3><span class="toggle-label" aria-hidden="true"></span></summary><div class="acc-body">'
           + '<ul class="checklist pack-list">'
           + packItems.map(function(item,i){
               return '<li><label class="check"><input type="checkbox" data-pack="'+c.id+"-"+i+'" /><span>'+esc(item)+"</span></label></li>";
             }).join("")
           + "</ul>"
           + '<p><button type="button" class="resetbtn pack-reset">この国のチェックをリセット</button></p>'
-          + '<p>一般編の持ち物は、この下の「海外旅行の持ち物チェックリスト（一般編）」もあわせて確認してください。</p></div>';
+          + '<p>一般編の持ち物は、この下の「海外旅行の持ち物チェックリスト（一般編）」もあわせて確認してください。</p></div></details>';
         html += "</section>";
         return html;
       }
@@ -1592,7 +1622,7 @@
         return '<details class="card ft-card"><summary><span class="ft-code">'+esc(a.code)+'</span>'
           + '<span class="ft-name">'+esc(a.name)+'（'+esc(a.country)+'）</span>'
           + '<span class="ft-toggle" aria-hidden="true"></span>'
-          + '<span class="ft-oneline">'+esc(oneline)+'／タップで詳細</span></summary>'
+                    + '<span class="ft-oneline">'+esc(oneline)+'</span></summary>'
           + '<div class="ft-detail"><p>'+price+'</p>'
           + '<p><span class="ft-label">入国審査の優先･自動化：</span>'+esc(a.immigration)+'</p>'
           + '<p><span class="ft-label">保安検査の優先：</span>'+esc(a.security)+'</p>'
