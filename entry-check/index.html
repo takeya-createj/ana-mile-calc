@@ -159,6 +159,21 @@
         .grid{grid-template-columns:repeat(3,1fr)}
         figure.plug{width:calc(50% - 7px)}
       }
+    
+      /* airport fast track */
+      .ft-tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+      .ft-tools input[type="search"],.ft-tools select{
+        flex:1 1 200px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;
+        background:var(--card);color:var(--ink);font:inherit;min-height:44px;
+      }
+      .ft-count{font-weight:700;color:var(--accent-deep);margin:4px 0 10px}
+      .ft-card h4{margin:0 0 6px;font-size:18px;display:flex;flex-wrap:wrap;gap:8px;align-items:baseline}
+      .ft-code{background:var(--accent);color:#fff;border-radius:8px;padding:1px 10px;font-size:15px;font-weight:700}
+      @media (prefers-color-scheme: dark){.ft-code{color:#08222f}}
+      .ft-price{font-weight:700;color:var(--accent-deep)}
+      .ft-card p{margin:6px 0;overflow-wrap:anywhere}
+      .ft-label{font-weight:700}
+      .ft-note{font-size:15px;color:var(--ink-soft)}
     </style>
   </head>
   <body>
@@ -184,6 +199,29 @@
       <div id="detailRoot">
         <p class="empty">上のボタンまたはプルダウンから国・地域を選ぶと、その国の情報だけがここに表示されます。</p>
       </div>
+
+      <section aria-labelledby="fasttrack-h">
+        <h2 class="sec" id="fasttrack-h">空港優先レーン･有料ファストトラックまとめ（主要49空港）</h2>
+        <p>入国審査･保安検査の待ち時間を短くする近道を、主要49空港分まとめました。ビジネスクラスでも入国審査は基本的に同じ列で、ゴールドトラックは保安検査が中心です。無料の自動化ゲートが使える空港では、それが最大の近道になります。</p>
+        <p class="ft-note">料金は2026-12-12確認時点の目安です（1人あたり･片道が原則、円換算は概算）。予約日･人数･ターミナルで変わります。確認できなかったものは「確認できず」と明記しています。購入･利用の前に、公式ページや搭乗券の案内で最新条件をご確認ください。</p>
+        <div class="ft-tools">
+          <input type="search" id="ftSearch" placeholder="空港名･都市･国名･コードで検索（例：バンコク、BKK）" aria-label="空港を検索" />
+          <select id="ftFilter" aria-label="絞り込み">
+            <option value="">すべての空港</option>
+            <option value="paid">有料で買える空港</option>
+            <option value="free">無料の近道がある空港</option>
+            <option value="unknown">有料価格を確認できずの空港</option>
+          </select>
+          <select id="ftSort" aria-label="並び替え">
+            <option value="region">地域順</option>
+            <option value="priceAsc">有料価格の安い順</option>
+            <option value="priceDesc">有料価格の高い順</option>
+          </select>
+        </div>
+        <p class="ft-count" id="ftCount"></p>
+        <div id="ftList"></div>
+        <p class="empty" id="ftNoResult" style="display:none">該当する空港がありません。検索や絞り込みを変えてみてください。</p>
+      </section>
 
       <section aria-labelledby="general-h">
         <h2 class="sec" id="general-h">海外旅行の持ち物チェックリスト（一般編）</h2>
@@ -892,6 +930,7 @@
           + '<div class="spec"><span>電圧 '+esc(c.voltage)+'</span><span>周波数 '+esc(c.freq)+"</span></div>"
           + (c.plugNote ? "<p>"+esc(c.plugNote)+"</p>" : "")
           + "<p>"+esc(c.plugComment)+"</p>";
+        html += airportCardFor(c.id);
         html += sectionCard("4. 電源プラグ・電圧", "", plugBody);
         html += sectionCard("5. 配車・タクシーアプリ", "", '<div class="apps">'+c.apps.map(function(a){return "<span>"+esc(a)+"</span>";}).join("")+"</div>");
         html += srcLinks(c.sources);
@@ -917,6 +956,663 @@
         html += "</section>";
         return html;
       }
+
+      /* ===== 空港優先レーン･有料ファストトラック（主要49空港、2026-12-12確認） ===== */
+      var AIRPORTS = [
+ {
+  "code": "HND",
+  "name": "羽田",
+  "countryId": null,
+  "country": "日本",
+  "region": "日本",
+  "immigration": "日本人は顔認証ゲート等で通常短い。C/F･SFC専用入国レーンなし（Gold Track入国対象外）",
+  "security": "Gold Track公式はT1/T2保安。ANA国際線T3はANA F/C･ダイヤ/プラチナ/SFC専用保安（運用制限の案内あり）",
+  "paid": "一般向け単品販売：確認できず／原則なし。価格確認できず",
+  "priceYen": null,
+  "src": "https://tokushitai-jinsei.com/posts/star-alliance-gold-airport-priority/"
+ },
+ {
+  "code": "NRT",
+  "name": "成田",
+  "countryId": null,
+  "country": "日本",
+  "region": "日本",
+  "immigration": "専用入国レーン確認できず",
+  "security": "T1南ウイング STAR ALLIANCE GOLD TRACK、F/C･*G、SFC同行者1名まで案内",
+  "paid": "価格確認できず",
+  "priceYen": null,
+  "src": ""
+ },
+ {
+  "code": "KIX",
+  "name": "関西",
+  "countryId": null,
+  "country": "日本",
+  "region": "日本",
+  "immigration": "上と同じ条件です",
+  "security": "T1保安Gold Track",
+  "paid": "価格確認できず",
+  "priceYen": null,
+  "src": "https://www.staralliance.com/en/gold-track"
+ },
+ {
+  "code": "ITM",
+  "name": "伊丹",
+  "countryId": null,
+  "country": "日本",
+  "region": "日本",
+  "immigration": "国内線中心、入国審査なし（国際線定期なし）",
+  "security": "南ターミナル保安Gold Track、ANAプレミアム保安",
+  "paid": "価格確認できず",
+  "priceYen": null,
+  "src": ""
+ },
+ {
+  "code": "FUK",
+  "name": "福岡",
+  "countryId": null,
+  "country": "日本",
+  "region": "日本",
+  "immigration": "日本人ゲート、専用入国確認できず",
+  "security": "国内･国際ターミナル保安Gold Track",
+  "paid": "価格確認できず",
+  "priceYen": null,
+  "src": ""
+ },
+ {
+  "code": "BKK",
+ "alias": "スワンナプーム",
+  "name": "バンコク",
+  "countryId": "th",
+  "country": "タイ",
+  "region": "アジア",
+  "immigration": "Cでも基本同じ列という日本語実地報告。一方SQはC/F到着優先対象にBKK掲載（航空会社依存）。入国autogate：2026-09から日本含む33か国、ビザ免除･同一旅券でタイ入国歴･TDAC提出が条件（報道ベース、公式告知未確認）。出国autogateは日本IC旅券･事前登録なし無料",
+  "security": "C/F･上級会員向け優先保安は航空会社経由で案内される場合あり、Gold Track公式一覧にBKKなし",
+  "paid": "代理店ファストトラック入国 THB2,400/人（約10,800円）〜THB3,500/人（約15,800円）、USD60/人（約9,300円）の業者も。レーン＋迎え。カート付き上位は割高。要事前予約（24時間前推奨）",
+  "priceYen": 9300,
+  "src": "https://rangsit.net/2026/07/31/suvarnabhumi-fast-track/"
+ },
+ {
+  "code": "DMK",
+ "alias": "バンコク",
+  "name": "ドンムアン",
+  "countryId": "th",
+  "country": "タイ",
+  "region": "アジア",
+  "immigration": "自動化条件はBKKと同様か確認できず。C優先入国確認できず",
+  "security": "確認できず",
+  "paid": "USD75/人（約11,600円）到着･出発とも業者例。要予約",
+  "priceYen": 11600,
+  "src": "https://fasttrack-thailand.com/blog/what-is-fast-track-thailand"
+ },
+ {
+  "code": "SIN",
+  "name": "シンガポール",
+  "countryId": "sg",
+  "country": "シンガポール",
+  "region": "アジア",
+  "immigration": "全外国人･初回でも自動化レーン可、事前登録なし。SG Arrival Card･残存6か月旅券必要。C/F専用入国は原則なし",
+  "security": "Gold Track保安T1/T2（*G/C/F）。保安自体速い",
+  "paid": "標準的な有料入国ファストトラックなし。JetQuay CIP／ミート＆グリートはあるが価格確認できず、優先入国保証なし",
+  "priceYen": null,
+  "src": "https://ask.gov.sg/ica/questions/clos83fsw00315k0wck6rs8dg"
+ },
+ {
+  "code": "HKG",
+ "alias": "香港",
+  "name": "香港",
+  "countryId": "hk",
+  "country": "香港",
+  "region": "アジア",
+  "immigration": "Frequent Visitor e-Channel：18歳以上、ANAプレミアム（SFC含む）または24か月でHKIA経由2回以上、到着ホールで無料登録、バーコード貼付。2026-02-27緩和",
+  "security": "Courtesy Channel（保安優先）ANA案内あり、対象はC/F･上級会員等",
+  "paid": "一般有料入国レーン確認できず、価格確認できず",
+  "priceYen": null,
+  "src": "https://www.ana.co.jp/en/es/international/prepare/information/hk/phs.html"
+ },
+ {
+  "code": "TPE",
+ "alias": "台北",
+  "name": "台北桃園",
+  "countryId": "tw",
+  "country": "台湾",
+  "region": "アジア",
+  "immigration": "e-Gate：日本含む対象国、14歳以上等の案内、現地無料登録（指紋･顔）。TWAC事前提出。C専用入国確認できず",
+  "security": "優先保安は航空会社依存、Gold Track公式なし",
+  "paid": "有料ファストトラック確認できず、価格確認できず",
+  "priceYen": null,
+  "src": "https://taiwanarrivalcard.info/taiwan-arrival-card-taoyuan-airport/"
+ },
+ {
+  "code": "ICN",
+ "alias": "ソウル",
+  "name": "ソウル仁川",
+  "countryId": "kr",
+  "country": "韓国",
+  "region": "アジア",
+  "immigration": "Smart Entry／自動化：2025-12-01から日本含む18か国、2026-03-16から42か国、17歳以上･ビザ免除短期は登録不要で直接ゲート可という報道。ICN SmartPassは出発保安の顔認証",
+  "security": "*G Gold Track公式なし。SmartPass無料が近道",
+  "paid": "有料入国単品確認できず、価格確認できず",
+  "priceYen": null,
+  "src": "https://koreatourismtimes.com/article/2026-12-11/n7/en"
+ },
+ {
+  "code": "KUL",
+  "name": "クアラルンプール",
+  "countryId": "my",
+  "country": "マレーシア",
+  "region": "アジア",
+  "immigration": "autogate：日本人可、MDACを3日以内に無料提出、e旅券･身長120cm以上等。SQ案内ではC/F到着･出発優先対象",
+  "security": "C/F優先保安あり（航空会社依存）",
+  "paid": "公式Malaysia Airports FastTrack Pass（入国レーンのみ･同伴なし）RM168〜/人（約5,900円）代理店表示、Aero FastTrack RM350/組（最大3人、約12,300円/組、迎え･バギー付き）、Enrich経由MYR291.60/人（約10,200円）。公式サイト価格は予約画面依存",
+  "priceYen": 5900,
+  "src": "https://www.myairportfasttrack.com/fast-track"
+ },
+ {
+  "code": "CGK",
+  "name": "ジャカルタ",
+  "countryId": "id",
+  "country": "インドネシア",
+  "region": "アジア",
+  "immigration": "e-VOA（IDR500,000、約4,800円）を事前取得するとautogate可。空港VOA購入は列。All Indonesia申告",
+  "security": "SQ案内ではC/F出発保安優先対象",
+  "paid": "有料ファストトラック単品価格確認できず。e-VOA代行はUSD60-120（約9,300-18,600円）と割高、公式推奨",
+  "priceYen": null,
+  "src": "https://travelsaya.com/plan/e-voa"
+ },
+ {
+  "code": "SGN",
+  "name": "ホーチミン",
+  "countryId": "vn",
+  "country": "ベトナム",
+  "region": "アジア",
+  "immigration": "Cでも入国優先は原則なし（業者レーンが実質近道）。自動化ゲート日本人向け確認できず",
+  "security": "出発も業者優先が中心",
+  "paid": "Normal USD45/人到着（約7,000円）、出発USD50（約7,800円）、VIP USD65-70（約10,100-10,900円、荷物･送迎付き）、VIP Plus/B USD145-200（約22,500-31,000円）。要事前予約、現地払い業者あり",
+  "priceYen": 7000,
+  "src": "https://www.vietnamairportassistance.com/faq/"
+ },
+ {
+  "code": "HAN",
+  "name": "ハノイ",
+  "countryId": "vn",
+  "country": "ベトナム",
+  "region": "アジア",
+  "immigration": "上と同じ条件です",
+  "security": "上と同じ条件です",
+  "paid": "Normal USD35/人（約5,400円）到着･出発、VIP USD55（約8,500円）、上位USD135-185（約20,900-28,700円）",
+  "priceYen": 5400,
+  "src": ""
+ },
+ {
+  "code": "MNL",
+  "name": "マニラ",
+  "countryId": "ph",
+  "country": "フィリピン",
+  "region": "アジア",
+  "immigration": "外交･クルー以外C優先入国なしという報告。eGate：2025-12から段階導入、2026-12-08 T3拡大、外国人も条件付き可（eTravel等）。日本人条件の詳細確認できず",
+  "security": "SQ案内ではC/F出発保安優先対象",
+  "paid": "代理店ミート＆グリートUSD280/人（約43,400円）だが「fast track not promised」と明記。価値低",
+  "priceYen": 43400,
+  "src": "https://tribune.net.ph/2026/12/08/naia-e-gates-cut-immigration-processing-to-20-seconds"
+ },
+ {
+  "code": "DPS",
+ "alias": "バリ",
+  "name": "デンパサール",
+  "countryId": "id",
+  "country": "インドネシア（バリ）",
+  "region": "アジア",
+  "immigration": "e-VOA事前取得でautogate可。バリ観光税IDR150,000（約1,400円）別途",
+  "security": "C優先保安確認できず",
+  "paid": "出発ファストトラックUSD105/人（約16,300円）業者例、VOA＋優先＋ラウンジ＋送迎のPremium USD500/人（約77,500円）は過大。標準単品は価格確認できず",
+  "priceYen": 16300,
+  "src": "https://balifasttracks.com/services/voa-fast-track/"
+ },
+ {
+  "code": "DEL",
+  "name": "デリー",
+  "countryId": null,
+  "country": "インド",
+  "region": "アジア",
+  "immigration": "SQ案内ではC/F到着･出発入国優先対象。FTI-TTP eGateはインド人･OCI中心で日本人観光客不可。DigiYatraは国内／Aadhaar中心",
+  "security": "C/F優先保安あり",
+  "paid": "有料ミート＆グリート価格確認できず",
+  "priceYen": null,
+  "src": "https://www.singaporeair.com/en_UK/be/travel-info/visas-immigration/fast-track-services/"
+ },
+ {
+  "code": "BOM",
+  "name": "ムンバイ",
+  "countryId": null,
+  "country": "インド",
+  "region": "アジア",
+  "immigration": "上と同じ条件です。e-Visaは通常カウンター、深夜到着波で45-75分の案内",
+  "security": "C/F保安レーンあり",
+  "paid": "価格確認できず",
+  "priceYen": null,
+  "src": "https://aifly.one/2026/05/mumbai-bom-airport-guide/"
+ },
+ {
+  "code": "DXB",
+  "name": "ドバイ",
+  "countryId": "ae",
+  "country": "UAE",
+  "region": "中東",
+  "immigration": "Smart Gate：日本は到着ビザ対象、バイオメトリック旅券で利用可（初回登録）。C/F優先入国レーンも航空会社依存",
+  "security": "C/F優先保安あり",
+  "paid": "公式marhaba Fast Track AED105/人（約4,400円）到着･出発、Silver AED136.5（約5,700円）、Gold AED273（約11,500円）、Elite AED1,102.5（約46,300円）。11時間前までの予約案内",
+  "priceYen": 4400,
+  "src": "https://claratravels.com/dubai-airport-fast-track/"
+ },
+ {
+  "code": "DOH",
+  "name": "ドーハ",
+  "countryId": "qa",
+  "country": "カタール",
+  "region": "中東",
+  "immigration": "C/F･Privilege Club Gold/Platinumは専用保安･入国レーン無料案内。乗り継ぎは保安のみ",
+  "security": "入国審査と同じレーンです",
+  "paid": "Al Maha（迎え＋優先手続き＋ラウンジ等）QAR326-451/人（約13,700-18,900円）目安、業者USD150/人（約23,300円）例。単品レーンのみ販売は確認できず。要予約",
+  "priceYen": 13700,
+  "src": "https://guidemydays.com/essentials/airport-fast-track/"
+ },
+ {
+  "code": "AUH",
+  "name": "アブダビ",
+  "countryId": "ae",
+  "country": "UAE",
+  "region": "中東",
+  "immigration": "Smart Gate／到着ビザ（日本対象）。米国行きはプレクリアランスでMPC･Global Entry可",
+  "security": "公式Fast Track（保安･入国優先）販売あり",
+  "paid": "公式価格は予約画面外で確認できず。代理店USD27.19/人（約4,200円）表示あり。Etihad Priority Access USD40/人（約6,200円、優先チェックイン･搭乗･手荷物で入国優先ではない）",
+  "priceYen": 4200,
+  "src": "https://guidemydays.com/essentials/airport-fast-track/"
+ },
+ {
+  "code": "IST",
+  "name": "イスタンブール",
+  "countryId": "tr",
+  "country": "トルコ",
+  "region": "中東",
+  "immigration": "Gold Track入国･保安とも公式一覧あり（*G/C/F）。自動化ゲート日本人条件確認できず",
+  "security": "入国審査と同じレーンです",
+  "paid": "公式iGA Fast Track EUR26.67+VAT=約EUR32/人（約5,400円）国際線1回、6歳以下無料案内。iGA Meet&Greet到着約EUR219/人（約37,200円）、出発約EUR249（約42,300円、ラウンジ･バギー･ポーター付き）。代理店EUR40-100は割高",
+  "priceYen": 5400,
+  "src": "https://wonderfulwanderings.com/istanbul-airport-meet-and-greet/"
+ },
+ {
+  "code": "LHR",
+  "name": "ロンドン",
+  "countryId": "uk",
+  "country": "イギリス",
+  "region": "ヨーロッパ",
+  "immigration": "eGate：日本含む対象国、バイオメトリック旅券･10歳以上無料。Gold Track入国T2･保安T2（*G/C/F）",
+  "security": "Fast Track保安、C/F･上級会員は無料の場合あり",
+  "paid": "公式Fast Track保安GBP12.99〜/人（約2,600円）、到着入国GBP25オフピーク／GBP35ピーク/人（約5,000／7,000円）、1時間枠･前日20時まで予約。eGate対象者は通常不要",
+  "priceYen": 2600,
+  "src": "https://economyclassandbeyond.boardingarea.com/2025/07/07/heathrow-to-offer-fast-track-arrivals-from-25-a-time-worth-it/"
+ },
+ {
+  "code": "CDG",
+ "alias": "パリ",
+  "name": "パリ",
+  "countryId": "fr",
+  "country": "フランス",
+  "region": "ヨーロッパ",
+  "immigration": "PARAFE：日本含む対象国18歳以上（12歳以上同伴）無料。ANA案内：Access No.1入国･保安優先はダイヤ/プラチナ/SFC･C･*G",
+  "security": "入国審査と同じレーンです",
+  "paid": "Access No.1単品EUR20-35/人（約3,400-6,000円）業者･空港販売目安。SFC/Cなら無料枠を先に確認。VIP迎えEUR360〜/人は過大",
+  "priceYen": 3400,
+  "src": "https://www.ana.co.jp/en/jp/guide/prepare/airport-guide/international/cdg.html"
+ },
+ {
+  "code": "FRA",
+  "name": "フランクフルト",
+  "countryId": "de",
+  "country": "ドイツ",
+  "region": "ヨーロッパ",
+  "immigration": "EasyPASSはEU中心、非EUはEESキオスク＋有人。日本人向けRTP登録確認できず",
+  "security": "Gold Track T1保安、LH系Fast Laneは*G/C/F可。FRA SmartWayは誰でも無料予約（72時間前、最大5人）",
+  "paid": "有料単品価格確認できず。無料SmartWayが近道",
+  "priceYen": null,
+  "src": "https://guidemydays.com/essentials/airport-fast-track/"
+ },
+ {
+  "code": "MUC",
+  "name": "ミュンヘン",
+  "countryId": "de",
+  "country": "ドイツ",
+  "region": "ヨーロッパ",
+  "immigration": "EESキオスク119台、EUはEasyPass、非EUは有人最終確認",
+  "security": "Gold Track T1/T2保安、*G/C/F",
+  "paid": "有料単品価格確認できず",
+  "priceYen": null,
+  "src": "https://www.munich-airport.com/ees-the-new-entry-exit-system-23802683"
+ },
+ {
+  "code": "ZRH",
+  "name": "チューリッヒ",
+  "countryId": "ch",
+  "country": "スイス",
+  "region": "ヨーロッパ",
+  "immigration": "EES対象（シェンゲン）。自動化日本人条件確認できず",
+  "security": "Gold Track保安、F/C･*G無料レーン",
+  "paid": "ZRH Comfort（ファストトラック＋ラウンジ）CHF49/人（約8,600円）公式系。レーンのみ価格確認できず",
+  "priceYen": 8600,
+  "src": "https://guidemydays.com/essentials/airport-fast-track/"
+ },
+ {
+  "code": "AMS",
+  "name": "アムステルダム",
+  "countryId": null,
+  "country": "オランダ",
+  "region": "ヨーロッパ",
+  "immigration": "Gold Track入国Hall1･保安Hall1/3。eGate日本含む対象の案内あるがEES初回登録先行。Priviumは会員制",
+  "security": "優先保安はC/F･提携上級会員、無料保安タイムスロット（3日前から15分枠）",
+  "paid": "Privium Basic EUR180/年（約30,600円）、Extra EUR235/年（約40,000円）。単品販売なし／価格確認できず。日本人加入可否は要公式確認",
+  "priceYen": 30600,
+  "src": "https://www.staralliance.com/en/gold-track"
+ },
+ {
+  "code": "HEL",
+  "name": "ヘルシンキ",
+  "countryId": "fi",
+  "country": "フィンランド",
+  "region": "ヨーロッパ",
+  "immigration": "EES、自動化日本人条件確認できず",
+  "security": "Gold Track／Premium Lane保安、*G/C/F（LH系案内）。Finnair優先はC･上級会員",
+  "paid": "Finnair優先チェックイン＋保安EUR15.90〜/人片道（約2,700円）、SASファストトラックEUR25/人（約4,300円、直前EUR39）。航空会社依存",
+  "priceYen": 2700,
+  "src": "https://helsinkiairport.taxi/blog/helsinki-airport-fast-track-priority-security/"
+ },
+ {
+  "code": "MAD",
+  "name": "マドリード",
+  "countryId": "es",
+  "country": "スペイン",
+  "region": "ヨーロッパ",
+  "immigration": "EES。C入国優先確認できず",
+  "security": "C/F･上級会員優先保安（航空会社依存）",
+  "paid": "Aena公式Fast Track保安T1/T2/T4、価格は動的で固定額確認できず。Olympic経由EUR9/人（約1,500円）例、5歳以下同伴無料案内",
+  "priceYen": 1500,
+  "src": "https://airportlayover.com/guides/airport-fast-track"
+ },
+ {
+  "code": "FCO",
+ "alias": "ローマ",
+  "name": "ローマ",
+  "countryId": "it",
+  "country": "イタリア",
+  "region": "ヨーロッパ",
+  "immigration": "EES。自動化日本人条件確認できず",
+  "security": "SQ案内では*G/C/F保安優先対象",
+  "paid": "公式Fast Track保安EUR10/人（約1,700円）、12歳以下同伴無料、T1/T3 East 05:00-23:00",
+  "priceYen": 1700,
+  "src": "https://guidemydays.com/essentials/airport-fast-track/"
+ },
+ {
+  "code": "VIE",
+ "alias": "ウィーン",
+  "name": "ウィーン",
+  "countryId": null,
+  "country": "オーストリア",
+  "region": "ヨーロッパ",
+  "immigration": "EES。C入国優先確認できず",
+  "security": "保安Fast Lane T1/T3、*G/C/F（LH系案内）",
+  "paid": "Olympic経由EUR11/人（約1,900円）例。空港公式単品価格確認できず",
+  "priceYen": 1900,
+  "src": "https://www.brusselsairlines.com/at/en/plan-your-trip/airport-info/security-fast-lanes.html"
+ },
+ {
+  "code": "CPH",
+  "name": "コペンハーゲン",
+  "countryId": "dk",
+  "country": "デンマーク",
+  "region": "ヨーロッパ",
+  "immigration": "EESで出国審査長蛇の報告あり。C入国優先確認できず",
+  "security": "保安Fast Track T2/T3、*G/C/F（LH系）、SAS C･上級会員",
+  "paid": "SAS購入DKK199/人（約4,600円、出発4時間前まで、直前DKK299約6,900円）、Olympic EUR17/人（約2,900円）例。入国審査は買えない",
+  "priceYen": 2900,
+  "src": "https://www.flysas.com/en/travel-extras/fast-track"
+ },
+ {
+  "code": "LAX",
+  "name": "ロサンゼルス",
+  "countryId": "us",
+  "country": "アメリカ",
+  "region": "北米",
+  "immigration": "C/F･*G入国優先なし。MPC可（ESTA再訪）、Global Entry可",
+  "security": "Gold Track保安T7/T8（UA系）。TSA PreCheckはGlobal Entry経由",
+  "paid": "入国単品販売なし。CLEAR等価格確認できず（本調査未確認）",
+  "priceYen": null,
+  "src": "https://go2-usa.com/blog/mobile-passport-control/"
+ },
+ {
+  "code": "SFO",
+  "name": "サンフランシスコ",
+  "countryId": "us",
+  "country": "アメリカ",
+  "region": "北米",
+  "immigration": "MPC可",
+  "security": "*G/C/F優先保安（SQ案内）、PreCheck",
+  "paid": "価格確認できず",
+  "priceYen": null,
+  "src": "https://www.singaporeair.com/en_UK/be/travel-info/visas-immigration/fast-track-services/"
+ },
+ {
+  "code": "JFK",
+ "alias": "ニューヨーク",
+  "name": "ニューヨーク",
+  "countryId": "us",
+  "country": "アメリカ",
+  "region": "北米",
+  "immigration": "MPC可",
+  "security": "Gold Track保安T1/T4/T7",
+  "paid": "価格確認できず",
+  "priceYen": null,
+  "src": "https://www.staralliance.com/en/gold-track"
+ },
+ {
+  "code": "ORD",
+ "alias": "シカゴ",
+  "name": "シカゴ",
+  "countryId": "us",
+  "country": "アメリカ",
+  "region": "北米",
+  "immigration": "MPC可",
+  "security": "優先保安は航空会社･PreCheck依存、Gold Track詳細確認できず",
+  "paid": "価格確認できず",
+  "priceYen": null,
+  "src": "https://go2-usa.com/blog/mobile-passport-control/"
+ },
+ {
+  "code": "SEA",
+  "name": "シアトル",
+  "countryId": "us",
+  "country": "アメリカ",
+  "region": "北米",
+  "immigration": "MPC可",
+  "security": "*G/C/F優先保安（SQ案内）",
+  "paid": "価格確認できず",
+  "priceYen": null,
+  "src": ""
+ },
+ {
+  "code": "HNL",
+  "name": "ホノルル",
+  "countryId": "us",
+  "country": "アメリカ（ハワイ）",
+  "region": "北米",
+  "immigration": "MPC可",
+  "security": "優先保安･PreCheck依存",
+  "paid": "価格確認できず",
+  "priceYen": null,
+  "src": ""
+ },
+ {
+  "code": "YVR",
+  "name": "バンクーバー",
+  "countryId": "ca",
+  "country": "カナダ",
+  "region": "北米",
+  "immigration": "ArriveCAN Advance Declaration（72時間前）＋PIK/eGate、Express Lane。C入国優先なし。NEXUSは日米加対象外のため日本人通常不可（確認できず扱い）",
+  "security": "優先保安はC/F･上級会員依存",
+  "paid": "有料入国単品確認できず、価格確認できず",
+  "priceYen": null,
+  "src": "https://www.immigration2canada.com/advance-declaration-canada-arrivecan/"
+ },
+ {
+  "code": "YYZ",
+  "name": "トロント",
+  "countryId": "ca",
+  "country": "カナダ",
+  "region": "北米",
+  "immigration": "上と同じ条件です（T1/T3）。米国行きプレクリアランスでMPC/Global Entry可",
+  "security": "Gold Track保安T1。AmexカナダPlat優先保安QR（カナダ発行カード）",
+  "paid": "一般有料単品確認できず、価格確認できず",
+  "priceYen": null,
+  "src": "https://www.torontopearson.com/en/connections/customs-immigration"
+ },
+ {
+  "code": "MEX",
+ "alias": "メキシコシティ",
+  "name": "メキシコシティ",
+  "countryId": "mx",
+  "country": "メキシコ",
+  "region": "北米",
+  "immigration": "FMA自動化ゲート：日本含む対象、18歳以上･観光･未成年同伴なし･残存180日超e旅券、T1/T2無料。レシート／FMMd保管必須",
+  "security": "C優先保安確認できず",
+  "paid": "有料ファストトラック価格確認できず",
+  "priceYen": null,
+  "src": "https://www.aerodue.com/en-gb/journal/mexico-autonomous-migration-filters-egates-airports-and-passports/"
+ },
+ {
+  "code": "SYD",
+  "name": "シドニー",
+  "countryId": "au",
+  "country": "オーストラリア",
+  "region": "オセアニア･その他",
+  "immigration": "SmartGate：日本e旅券7歳以上･110cm以上（16歳未満同伴）。ETA別途。Express Path到着は原則廃止／C/F保安優先",
+  "security": "C/F専用保安レーン、*G単体は対象外の場合あり",
+  "paid": "有料入国単品確認できず、価格確認できず",
+  "priceYen": null,
+  "src": "https://www.jal.co.jp/jp/en/inter/airport/syd/info/"
+ },
+ {
+  "code": "AKL",
+  "name": "オークランド",
+  "countryId": "nz",
+  "country": "ニュージーランド",
+  "region": "オセアニア･その他",
+  "immigration": "eGate：日本e旅券10歳以上、NZ Traveller Declaration。Premium Express Laneは出発用",
+  "security": "出発Express LaneはC･上級会員（NZ*G等）、到着優先なし",
+  "paid": "有料USD165という掲示板言及あるが公式確認できず、価格確認できず",
+  "priceYen": null,
+  "src": "https://cms.customs.govt.nz/travel-to-and-from-new-zealand/travel-by-air/egate"
+ },
+ {
+  "code": "BNE",
+  "name": "ブリスベン",
+  "countryId": "au",
+  "country": "オーストラリア",
+  "region": "オセアニア･その他",
+  "immigration": "SmartGate上と同じ条件です。Express Pathは航空会社配布カードでC/F･上級会員の場合あり",
+  "security": "*G/C/F保安優先（SQ案内BNE対象）",
+  "paid": "有料単品確認できず、価格確認できず",
+  "priceYen": null,
+  "src": "https://www.singaporeair.com/en_UK/be/travel-info/visas-immigration/fast-track-services/"
+ },
+ {
+  "code": "PTY",
+ "alias": "パナマ",
+  "name": "パナマ",
+  "countryId": null,
+  "country": "パナマ",
+  "region": "オセアニア･その他",
+  "immigration": "乗り継ぎは入国審査なし。入国時はC/*G Gold Track入国･保安の報告（Copa T2）。自動化確認できず",
+  "security": "Gold Track保安T2、*G/C/F",
+  "paid": "有料単品確認できず、価格確認できず",
+  "priceYen": null,
+  "src": "https://www.kayak.com/Panama-City-Tocumen-Intl-Airport.PTY.ap.html"
+ },
+ {
+  "code": "GUM",
+ "alias": "グアム",
+  "name": "グアム",
+  "countryId": "us",
+  "country": "アメリカ（グアム）",
+  "region": "オセアニア･その他",
+  "immigration": "米国入国。MPC対象外、Global Entry対象。G-CNMI ETA（45日）またはESTA（90日）",
+  "security": "Gold Track保安国際線ターミナル",
+  "paid": "有料入国単品確認できず、価格確認できず",
+  "priceYen": null,
+  "src": "https://travelmagma.com/tools/mobile-passport-control/"
+ },
+ {
+  "code": "ROR",
+ "alias": "パラオ",
+  "name": "パラオ",
+  "countryId": null,
+  "country": "パラオ",
+  "region": "オセアニア･その他",
+  "immigration": "自動化･C優先レーン確認できず、入国30-60分の報告。Entry Form72時間以内",
+  "security": "優先保安確認できず",
+  "paid": "有料ファストトラック確認できず、価格確認できず",
+  "priceYen": null,
+  "src": "https://bcbp.pw/?page_id=165"
+ }
+];
+      function ftCardHtml(a){
+        var price = a.priceYen ? '<span class="ft-price">有料の目安：約'+a.priceYen.toLocaleString()+'円〜</span>' : '<span class="ft-price">有料価格：確認できず</span>';
+        var src = a.src ? '<p><a class="ext" href="'+a.src+'" target="_blank" rel="noopener">出典･公式案内</a></p>' : '';
+        return '<div class="card ft-card"><h4><span class="ft-code">'+esc(a.code)+'</span>'+esc(a.name)+'（'+esc(a.country)+'）</h4>'
+          + '<p>'+price+'</p>'
+          + '<p><span class="ft-label">入国審査の優先･自動化：</span>'+esc(a.immigration)+'</p>'
+          + '<p><span class="ft-label">保安検査の優先：</span>'+esc(a.security)+'</p>'
+          + '<p><span class="ft-label">有料ショートカット：</span>'+esc(a.paid)+'</p>'
+          + src + '</div>';
+      }
+      function airportCardFor(countryId){
+        var list = AIRPORTS.filter(function(a){ return a.countryId === countryId; });
+        if(!list.length) return "";
+        var body = '<p>この国の主要空港で、待ち時間を短くする近道です。料金は2026-12-12確認時点の目安で、確認できなかったものは「確認できず」と明記しています。全49空港の検索･絞り込み･価格順の並び替えは、下の「空港優先レーン･有料ファストトラックまとめ」でできます。</p>'
+          + list.map(ftCardHtml).join("");
+        return sectionCard("空港の待ち時間を短くする近道", "", body);
+      }
+      function ftHasFree(a){
+        return /自動化|autogate|eGate|e-Gate|e-Channel|SmartGate|Smart Gate|MPC|Global Entry|PARAFE|FMA|Gold Track|ゴールドトラック|Access No|優先レーン|専用保安|優先保安|無料/.test(a.immigration + " " + a.security);
+      }
+      function renderFtList(){
+        var q = document.getElementById("ftSearch").value.replace(/\s+/g,"").toLowerCase();
+        var f = document.getElementById("ftFilter").value;
+        var sort = document.getElementById("ftSort").value;
+        var list = AIRPORTS.filter(function(a){
+          var hay = (a.name + (a.alias||"") + a.country + a.region + a.code).toLowerCase();
+          if(q && hay.indexOf(q) === -1) return false;
+          if(f === "paid" && !a.priceYen) return false;
+          if(f === "unknown" && a.priceYen) return false;
+          if(f === "free" && !ftHasFree(a)) return false;
+          return true;
+        });
+        if(sort === "priceAsc" || sort === "priceDesc"){
+          list = list.slice().sort(function(x,y){
+            if(!x.priceYen && !y.priceYen) return 0;
+            if(!x.priceYen) return 1;
+            if(!y.priceYen) return -1;
+            return sort === "priceAsc" ? x.priceYen - y.priceYen : y.priceYen - x.priceYen;
+          });
+        }
+        document.getElementById("ftList").innerHTML = list.map(ftCardHtml).join("");
+        document.getElementById("ftCount").textContent = list.length + "空港を表示中（全49空港）";
+        document.getElementById("ftNoResult").style.display = list.length ? "none" : "";
+      }
+      ["ftSearch","ftFilter","ftSort"].forEach(function(id){
+        var el = document.getElementById(id);
+        el.addEventListener("input", renderFtList);
+        el.addEventListener("change", renderFtList);
+      });
+      renderFtList();
 
       var AREAS = [
         {id:"asia", label:"アジア"},
