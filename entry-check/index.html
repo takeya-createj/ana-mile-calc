@@ -174,6 +174,23 @@
       .ft-card p{margin:6px 0;overflow-wrap:anywhere}
       .ft-label{font-weight:700}
       .ft-note{font-size:15px;color:var(--ink-soft)}
+      /* fast track accordion: closed by default, tap to open */
+      details.ft-wrap{margin-top:30px}
+      details.ft-wrap>summary{list-style:none;cursor:pointer;min-height:44px;display:flex;align-items:center;gap:10px;padding:6px 2px}
+      details.ft-wrap>summary::-webkit-details-marker{display:none}
+      details.ft-wrap>summary h2.sec{margin:0;flex:1}
+      .ft-toggle{flex:none;width:36px;height:36px;border:1.5px solid var(--line);border-radius:50%;background:var(--card);color:var(--accent-deep);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;line-height:1}
+      .ft-toggle::before{content:"＋"}
+      details[open]>summary .ft-toggle::before{content:"−"}
+      .ft-hint{font-size:15px;color:var(--ink-soft);margin:2px 0 0 14px}
+      details.ft-wrap[open] .ft-hint{display:none}
+      details.ft-card{padding:6px 18px 8px}
+      details.ft-card>summary{list-style:none;cursor:pointer;min-height:44px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0}
+      details.ft-card>summary::-webkit-details-marker{display:none}
+      details.ft-card>summary .ft-name{font-weight:700;font-size:18px;flex:1;min-width:0;overflow-wrap:anywhere}
+      details.ft-card>summary .ft-oneline{flex-basis:100%;font-size:15.5px;color:var(--ink-soft)}
+      details.ft-card>summary .ft-toggle{width:32px;height:32px;font-size:19px}
+      .ft-detail{padding-bottom:6px}
     </style>
   </head>
   <body>
@@ -201,7 +218,10 @@
       </div>
 
       <section aria-labelledby="fasttrack-h">
-        <h2 class="sec" id="fasttrack-h">空港優先レーン･有料ファストトラックまとめ（主要49空港）</h2>
+        <details class="ft-wrap" id="ftDetails">
+        <summary><h2 class="sec" id="fasttrack-h">空港優先レーン･有料ファストトラックまとめ（主要49空港）</h2><span class="ft-toggle" aria-hidden="true"></span></summary>
+        <p class="ft-hint">タップすると開きます（検索･絞り込み･価格順の並び替えもここから）</p>
+        <div class="ft-body">
         <p>入国審査･保安検査の待ち時間を短くする近道を、主要49空港分まとめました。ビジネスクラスでも入国審査は基本的に同じ列で、ゴールドトラックは保安検査が中心です。無料の自動化ゲートが使える空港では、それが最大の近道になります。</p>
         <p class="ft-note">料金は2026-12-12確認時点の目安です（1人あたり･片道が原則、円換算は概算）。予約日･人数･ターミナルで変わります。確認できなかったものは「確認できず」と明記しています。購入･利用の前に、公式ページや搭乗券の案内で最新条件をご確認ください。</p>
         <div class="ft-tools">
@@ -221,6 +241,8 @@
         <p class="ft-count" id="ftCount"></p>
         <div id="ftList"></div>
         <p class="empty" id="ftNoResult" style="display:none">該当する空港がありません。検索や絞り込みを変えてみてください。</p>
+        </div>
+        </details>
       </section>
 
       <section aria-labelledby="general-h">
@@ -1564,19 +1586,23 @@
  }
 ];
       function ftCardHtml(a){
+        var oneline = a.priceYen ? '有料ファストトラックあり（目安：約'+a.priceYen.toLocaleString()+'円〜）' : '有料価格：確認できず';
         var price = a.priceYen ? '<span class="ft-price">有料の目安：約'+a.priceYen.toLocaleString()+'円〜</span>' : '<span class="ft-price">有料価格：確認できず</span>';
         var src = a.src ? '<p><a class="ext" href="'+a.src+'" target="_blank" rel="noopener">出典･公式案内</a></p>' : '';
-        return '<div class="card ft-card"><h4><span class="ft-code">'+esc(a.code)+'</span>'+esc(a.name)+'（'+esc(a.country)+'）</h4>'
-          + '<p>'+price+'</p>'
+        return '<details class="card ft-card"><summary><span class="ft-code">'+esc(a.code)+'</span>'
+          + '<span class="ft-name">'+esc(a.name)+'（'+esc(a.country)+'）</span>'
+          + '<span class="ft-toggle" aria-hidden="true"></span>'
+          + '<span class="ft-oneline">'+esc(oneline)+'／タップで詳細</span></summary>'
+          + '<div class="ft-detail"><p>'+price+'</p>'
           + '<p><span class="ft-label">入国審査の優先･自動化：</span>'+esc(a.immigration)+'</p>'
           + '<p><span class="ft-label">保安検査の優先：</span>'+esc(a.security)+'</p>'
           + '<p><span class="ft-label">有料ショートカット：</span>'+esc(a.paid)+'</p>'
-          + src + '</div>';
+          + src + '</div></details>';
       }
       function airportCardFor(countryId){
         var list = AIRPORTS.filter(function(a){ return a.countryId === countryId; });
         if(!list.length) return "";
-        var body = '<p>この国の主要空港で、待ち時間を短くする近道です。料金は2026-12-12確認時点の目安で、確認できなかったものは「確認できず」と明記しています。全49空港の検索･絞り込み･価格順の並び替えは、下の「空港優先レーン･有料ファストトラックまとめ」でできます。</p>'
+        var body = '<p>この国の主要空港で、待ち時間を短くする近道です。料金は2026-12-12確認時点の目安で、確認できなかったものは「確認できず」と明記しています。各空港をタップすると詳細が開きます。全49空港の検索･絞り込み･価格順の並び替えは、下の「空港優先レーン･有料ファストトラックまとめ」を開くとできます。</p>'
           + list.map(ftCardHtml).join("");
         return sectionCard("空港の待ち時間を短くする近道", "", body);
       }
@@ -1697,6 +1723,7 @@
         savedState.country = id;
         saveState();
         detailRoot.innerHTML = renderCountry(c);
+        var ftd = document.getElementById("ftDetails"); if(ftd){ ftd.removeAttribute("open"); }
         bindChecks(detailRoot);
         bindStay(c);
         var pr = detailRoot.querySelector(".pack-reset");
